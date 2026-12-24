@@ -60,13 +60,13 @@ Do not open `index.html` directly from disk (by double-clicking it). The game lo
 
 ## Publish on GitHub Pages
 
-The site builds and deploys with the workflow in `.github/workflows/deploy-pages.yml`. Every push to `main` runs the tests, builds the site and publishes it.
+The site builds and deploys with the workflow in `.github/workflows/deploy-pages.yml`, which runs the tests, builds the site and publishes it. It starts by hand for now. To deploy on every push to `main`, uncomment the two `push` lines at the top of that file.
 
 1. Create a new repository on GitHub, for example `flychennai`.
 2. Push this project to the `main` branch.
 3. Open the repository on GitHub. Go to Settings, then Pages.
 4. Under Source, choose GitHub Actions.
-5. Open the Actions tab and wait for the "Deploy GitHub Pages" run to finish green.
+5. Open the Actions tab, choose "Deploy GitHub Pages", select Run workflow, and wait for it to finish green.
 6. Open the site at `https://<username>.github.io/flychennai/`. Check that the drone starts at Marina Beach and that the map loads.
 
 To use your own domain, `flychennai.mangoidiots.com`, do this later:
