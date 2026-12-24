@@ -8,8 +8,8 @@ How to find and download the free LISS-IV images of Chennai from ISRO's Bhoonidh
 |---|---|
 | Search on Bhoonidhi | Done |
 | Images chosen | Done |
-| Images downloaded | To do |
-| Zips attached to a GitHub release | To do |
+| Images downloaded | Done |
+| Zips attached to a GitHub release | Done: release `isro-source`, two zips of 645 MB and 665 MB |
 | Images added to the game | Next version, after version 2 |
 
 ## Why these images

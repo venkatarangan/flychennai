@@ -1,20 +1,30 @@
+<p align="center">
+  <img src="docs/brand/logo.webp" alt="FlyChennai logo" width="220">
+</p>
+
 # FlyChennai
 
-FlyChennai is a drone flying game over real Chennai, in the browser. Start at Marina Beach, fly east over the sea, turn back inland, and look down on the city. It is part of the Mangoidiots games.
+**A free drone flight simulator**
+
+Fly a small drone over real Chennai, in the browser. Take off from Marina Beach, head inland over the streets, and find the city's landmarks. FlyChennai is part of the Mangoidiots games and will live at flychennai.mangoidiots.com.
 
 It runs as a static site. There is no server, no account and no tracking.
+
+![FlyChennai: a drone over Marina Beach at sunset, with the Chennai skyline](docs/brand/social-preview.webp)
 
 ## Features
 
 - A 15 km area around Marina Beach, built from real map data.
 - Real building footprints with estimated heights.
+- 270 landmarks with Tamil and English names, in 13 collections such as temples, stations and lakes. Fly close to discover them.
+- Four drones: Auto (a flying auto-rickshaw), Mango, Kingfisher and Camera drone.
+- Three sound styles: Sea breeze, Calm hum and Evening raga. All are generated in the browser and change with speed, height, place and time of day.
+- A speed panel with a slider and Slow, Cruise and Fast buttons.
 - Six times of day: dawn, morning, noon, golden hour, dusk and night.
-- 41 landmarks with Tamil and English names. Fly close to discover them.
-- A minimap, and a map that lets you jump to any place.
-- Saves and trips stored in the browser. Save any time and continue later.
+- A minimap, a pointer to the nearest place still to find, and a map that lets you jump to any place.
+- Saves and trips stored in the browser. Save any time and continue later. Version 1 saves still work.
 - Export saves and trips to a JSON file, and import them back.
 - Works on desktop and touch screens.
-- Generated sound (drone hum and wind). No audio files are needed.
 - No accounts, no analytics, and no runtime requests to other sites.
 
 ## Controls
@@ -22,6 +32,8 @@ It runs as a static site. There is no server, no account and no tracking.
 | Action | Keys |
 |---|---|
 | Faster or slower (cruise speed holds when released) | W / S or Up / Down |
+| Set speed to Slow, Cruise or Fast | 1, 2 or 3 |
+| Set speed to zero | 0 |
 | Turn left or right | A / D or Left / Right |
 | Go up | E or R |
 | Go down | Q or F |
@@ -40,7 +52,9 @@ It runs as a static site. There is no server, no account and no tracking.
 
 Touch screens:
 
+- Speed panel: drag the slider, or tap Slow, Cruise or Fast.
 - Left stick: turn and change speed.
+- Boost and Stop: hold to go faster, or to hover.
 - Right stick: go up and down, and look around.
 
 Gamepads also work.
@@ -62,12 +76,12 @@ Do not open `index.html` directly from disk (by double-clicking it). The game lo
 
 The site builds and deploys with the workflow in `.github/workflows/deploy-pages.yml`, which runs the tests, builds the site and publishes it. It starts by hand for now. To deploy on every push to `main`, uncomment the two `push` lines at the top of that file.
 
-1. Create a new repository on GitHub, for example `flychennai`.
-2. Push this project to the `main` branch.
-3. Open the repository on GitHub. Go to Settings, then Pages.
-4. Under Source, choose GitHub Actions.
-5. Open the Actions tab, choose "Deploy GitHub Pages", select Run workflow, and wait for it to finish green.
-6. Open the site at `https://<username>.github.io/flychennai/`. Check that the drone starts at Marina Beach and that the map loads.
+A private repository can use Pages on a paid GitHub plan. The published site itself is still open to anyone who has the address, so publish only when you are ready for others to see it.
+
+1. Open the repository on GitHub. Go to Settings, then Pages.
+2. Under Source, choose GitHub Actions.
+3. Open the Actions tab, choose "Deploy GitHub Pages", select Run workflow, and wait for it to finish green.
+4. Open the site at `https://<username>.github.io/flychennai/`. Check that the drone starts at Marina Beach and that the map loads.
 
 To use your own domain, `flychennai.mangoidiots.com`, do this later:
 
@@ -77,19 +91,30 @@ To use your own domain, `flychennai.mangoidiots.com`, do this later:
 
 You do not need a `CNAME` file in the repository when you deploy with Actions. The custom domain is set in the Pages settings.
 
+### Logo and social picture
+
+| File | Used for |
+|---|---|
+| `docs/brand/logo.webp`, `docs/brand/social-preview.webp` | Originals, and this page |
+| `src/assets/logo.webp` | Start screen and About page |
+| `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png` | Home screen icons |
+| `public/social-preview.jpg` | The picture shown when the site's link is shared |
+
+`index.html` gives the social picture its full address on flychennai.mangoidiots.com, so link previews work only after that domain is connected. GitHub's own link preview for this repository is set by hand: Settings, General, Social preview, then upload `public/social-preview.jpg`.
+
 ## Project layout
 
 ```
 .github/workflows/   Deploy workflow for GitHub Pages
-docs/                Design notes (DESIGN.md)
+docs/                Design notes (DESIGN.md, DESIGN-V2.md), ISRO image guide, logo and social picture originals
 public/data/         Map data: tiles, satellite images, minimap, area names
 src/core/            Shared types and geometry
 src/world/           Terrain, buildings, roads, sea, trees, sky, lighting
-src/flight/          Drone flight and camera
+src/flight/          Drone flight, drone looks and camera
 src/landmarks/       Landmark data (landmarks.json)
 src/ui/              On-screen interface
 src/storage/         Saves, trips, import and export
-src/audio/           Generated sound
+src/audio/           Generated sound styles
 src/assets/          Logo and other assets
 tests/               Unit tests (npm test)
 tools/data/          Scripts that build the map data
