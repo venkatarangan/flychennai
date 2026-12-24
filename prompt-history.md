@@ -62,6 +62,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 14. > for the isro data, i see these in the site, guide me what to enter.
    - Nine screenshots of the ISRO search form. The exact values are now in `docs/ISRO-IMAGES.md`, step 2.
 
+15. > what do I do now
+   - Screenshot of eight ISRO search results. Advice: do not add them all; search January to May 2025 and then 2024 for a clear scene ending in 102_64, with 14 February 2026 as the fallback.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

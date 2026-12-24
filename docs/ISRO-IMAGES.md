@@ -37,6 +37,7 @@ Fill in the **Search-Criteria** page from top to bottom. Set the dates before th
 
 4. **Satellite-Sensor:** open **OpenData_DirectDownload** and tick the ResourceSat-2 and 2A LISS4 entries. Choose MX70 if there is a choice, because it covers a wider strip than MX23. If nothing is found, use **OpenData_OnOrder** instead.
 5. Submit, open **Search-Results** and look at the small previews. Pick one with **no cloud over the city**. If no single image covers the box, pick two from the same day that cover it together.
+   Chennai is in scenes whose number ends in **102_64**. Scenes ending in 103_64 are mostly sea and hold only a strip of the coast. Previews show plants in red, which is normal. White specks are small clouds.
 6. If every image is cloudy or there are none, try January to May 2025, then 2024.
 
 ## 3. Download
@@ -70,3 +71,7 @@ Checked against the Bhoonidhi end user licence agreement as supplied on 24 Decem
 - Any open-source licence added to this repository covers the code only. The ISRO images stay under ISRO's terms, so say so beside the licence.
 
 LISS-IV records green, red and near-infrared, but not blue. The game takes its fine detail from LISS-IV and its natural colour from Sentinel-2.
+
+## Search notes
+
+January to May 2026 gave eight results. 9 January is all cloud. 15 March and 2 May (103_64) are mostly sea. 14 February (102_64, two scenes) covers the city but has scattered small clouds, so it is the fallback if no clearer image turns up in earlier years.
