@@ -41,6 +41,12 @@ This file records the user's inputs to the FlyChennai project so the project can
 7. > for version 1, this is too good. let us try a next version. give me couple of choices to change the drone appearance, the wind sound and make the sound variable and soothing. also currently there are hardly a few places named, can you add more landmarks, long stretches go without landmarks, only that adds fun and make the game playing interesting. ensure there is speed control. add more satellite images for realistic ground and buildings. if you need more permissions ask me. is this a doable plan
    - Outcome: judged doable. Three imagery hosts were approved for checking (api.openaerialmap.org, tiles.openaerialmap.org, services.arcgisonline.com). OpenAerialMap has nothing for Chennai. Esri World Imagery has 0.31 m imagery at the point checked in Mylapore, dated 4 March 2026; it needs a free ArcGIS key and must be streamed live, not copied into the project. A version 2 plan was proposed.
 
+8. > a query, does the end-user need the argis key as well or can we use it to download and put in our github repo
+   - Answer: players need no key, but Esri's terms do not allow storing its photos in the repository. Free ISRO images (5.8 m) can be stored.
+
+9. > Use free ISRO images
+   - Outcome: version 2 started, with ISRO LISS-IV images kept in the repository and no live satellite service. The download needs a personal registration at ISRO; steps are in `docs/ISRO-IMAGES.md`.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

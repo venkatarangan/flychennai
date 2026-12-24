@@ -1,0 +1,39 @@
+# FlyChennai 2 design
+
+Version 1 (`docs/DESIGN.md`) still holds except where this file differs. No new runtime dependencies, no runtime requests to other sites, no audio or model files.
+
+## Shared contract (`src/core/types.ts`)
+- `DroneId = mango | auto | kingfisher | camera`, listed in `DRONES`. `Settings.drone`, default `mango`.
+- `SoundId = breeze | hum | raga`, listed in `SOUNDS`. `Settings.sound`, default `breeze`.
+- `SPEED_PRESETS` slow 8, cruise 20, fast 40 m/s.
+- `Landmark.cat: CategoryId` and `Landmark.rank: 1|2|3` (1 = famous city-wide, 3 = local).
+- Saves stay schema 1 under `flychennai:v1`. Version 1 saves and exports must load, with the new settings filled from the defaults. A landmark id from version 1 is never renamed or removed.
+
+## Drones (`src/flight/DroneModel.ts`, `src/flight/looks/*`)
+`new DroneModel(look?)`, `setLook(id)`, `update(dt, state, night)`, `object`. Same overall size (about 1.1 m) and same safety envelope. Budget: 6 draw calls and 15k triangles.
+- **mango**: version 1, unchanged.
+- **auto**: Chennai auto-rickshaw. Yellow body, black soft top, one front headlamp, three small wheels, rotors on short arms.
+- **kingfisher**: white-throated kingfisher. Teal-blue back and wings, chestnut head and belly, white bib, large red bill. Wings beat slowly at low speed, glide when fast, tail fans when braking. Small rotors at the wing roots are optional.
+- **camera**: slim white folding drone, grey arms, gimbal camera that stays level.
+All readable from behind and above (the chase camera), lit at night.
+
+## Sound (`src/audio/Sound.ts`)
+`setStyle(id)`, `update(state, agl, input, night, place)` where `place = { coast, green, temple }`, each 0..1. Everything is synthesised. It must never loop audibly: noise of 10 s or more, several slow unrelated modulators, sparse random events.
+- **breeze** (default): soft wind with gusts, rotors barely there, waves breaking near the coast, birds over parks by day, crickets at night.
+- **hum**: warm, quiet rotors that lean gently with speed and climb, light air.
+- **raga**: tanpura-like drone (Sa, Pa, upper Sa) with slow, sparse plucked or flute-like notes from a pentatonic raga that suits the hour (Bhupali morning and day, Hamsadhwani evening, Malkauns-like at night), over soft air. Original phrases generated at random, never a known tune.
+Styles crossfade in about 1.5 s. No harsh band above 4 kHz, no sudden jumps, peak below -6 dBFS at full volume.
+
+## Speed control
+- On screen: a slider for the set speed from 0 to 144 km/h with buttons Slow, Cruise, Fast and Stop. It shows set and actual speed. Works by mouse, touch and keyboard.
+- Keys 1, 2, 3 choose the presets and 0 sets zero. W and S and the left stick still change it, and the slider follows.
+- `Drone.setTargetSpeed(v)`.
+
+## Landmarks
+About 250 (now 41). Target: from any built-up tile inside 14 km the nearest landmark is at most 1.5 km away, median under 0.9 km. Positions come from OSM or Overture geometry, never from memory. Every entry has English, Tamil, category, rank, label height, radius and one plain factual sentence. If a fact cannot be supported, describe what it is and where. No private homes, no small shops, no defence interiors.
+Collections group landmarks by category, with a count found and total, in a menu page and in the discovery message.
+
+## Imagery
+`manifest.json` may hold `sat.fine = { dir, res, chunk, x0, z0, n }`: square WebP chunks `dir/<cx>_<cz>.webp`, `chunk` metres wide with an 8 px border on every side, north-west corner of chunk 0_0 at `x0,z0`. Ground tiles inside use it and fall back to `sat.core` when a chunk is missing. Only chunks near the drone are decoded, at most 6 kept.
+`tools/data/build_liss4.py` makes the chunks: LISS-IV green, red and NIR, aligned to Sentinel-2 by phase correlation, then used only for fine detail over Sentinel-2 colour (ratio sharpening). Credit "ISRO-IRS" shows when `sat.fine` exists.
+Roof colours: each building takes a tint sampled from the satellite image at its centre, blended with the version 1 palette, so districts match the picture.

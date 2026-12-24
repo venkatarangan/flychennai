@@ -7,7 +7,9 @@
   "lat": 13.0535,
   "h": 14,
   "r": 260,
-  "blurb": "The long urban beach on the Bay of Bengal, and where every first flight begins."
+  "blurb": "The long urban beach on the Bay of Bengal, and where every first flight begins.",
+  "cat": "water",
+  "rank": 1
  },
  {
   "id": "labour",
@@ -19,7 +21,9 @@
   "r": 120,
   "blurb": "The bronze of four men moving a rock, by Debi Prasad Roy Chowdhury.",
   "model": "labour",
-  "heading": 90
+  "heading": 90,
+  "cat": "monument",
+  "rank": 1
  },
  {
   "id": "lighthouse",
@@ -41,7 +45,9 @@
     80.27942,
     13.0397
    ]
-  ]
+  ],
+  "cat": "monument",
+  "rank": 1
  },
  {
   "id": "vivekanandar",
@@ -51,7 +57,9 @@
   "lat": 13.0495,
   "h": 24,
   "r": 120,
-  "blurb": "Once the Ice House. Swami Vivekananda stayed here in 1897."
+  "blurb": "Once the Ice House. Swami Vivekananda stayed here in 1897.",
+  "cat": "monument",
+  "rank": 2
  },
  {
   "id": "mgr",
@@ -61,7 +69,9 @@
   "lat": 13.06442,
   "h": 18,
   "r": 130,
-  "blurb": "Memorial of actor and chief minister M. G. Ramachandran."
+  "blurb": "Memorial of actor and chief minister M. G. Ramachandran.",
+  "cat": "monument",
+  "rank": 1
  },
  {
   "id": "anna",
@@ -71,7 +81,9 @@
   "lat": 13.06569,
   "h": 18,
   "r": 110,
-  "blurb": "Memorial of chief minister C. N. Annadurai."
+  "blurb": "Memorial of chief minister C. N. Annadurai.",
+  "cat": "monument",
+  "rank": 2
  },
  {
   "id": "napier",
@@ -82,7 +94,9 @@
   "h": 24,
   "r": 140,
   "blurb": "Bow-shaped arches carry the beach road over the mouth of the Cooum.",
-  "model": "napier"
+  "model": "napier",
+  "cat": "bridge",
+  "rank": 1
  },
  {
   "id": "university",
@@ -92,7 +106,9 @@
   "lat": 13.06509,
   "h": 36,
   "r": 130,
-  "blurb": "Senate House, an Indo-Saracenic design by Robert Chisholm."
+  "blurb": "Senate House, an Indo-Saracenic design by Robert Chisholm.",
+  "cat": "learning",
+  "rank": 1
  },
  {
   "id": "chepauk",
@@ -114,7 +130,9 @@
     80.27921,
     13.06287
    ]
-  ]
+  ],
+  "cat": "culture",
+  "rank": 1
  },
  {
   "id": "warmemorial",
@@ -132,7 +150,9 @@
     80.28566,
     13.0735
    ]
-  ]
+  ],
+  "cat": "monument",
+  "rank": 1
  },
  {
   "id": "fort",
@@ -144,7 +164,9 @@
   "r": 240,
   "blurb": "The 17th-century fort that now houses the state legislature.",
   "model": "flagstaff",
-  "heading": 90
+  "heading": 90,
+  "cat": "monument",
+  "rank": 1
  },
  {
   "id": "highcourt",
@@ -156,7 +178,9 @@
   "r": 200,
   "blurb": "Red Indo-Saracenic courts whose tallest dome once served as a lighthouse.",
   "model": "courtdome",
-  "heading": 0
+  "heading": 0,
+  "cat": "civic",
+  "rank": 1
  },
  {
   "id": "central",
@@ -168,7 +192,9 @@
   "r": 200,
   "blurb": "The city’s main railway terminus, with its red clock tower.",
   "model": "clocktower",
-  "heading": 180
+  "heading": 180,
+  "cat": "station",
+  "rank": 1
  },
  {
   "id": "ripon",
@@ -190,7 +216,9 @@
     80.27167,
     13.08225
    ]
-  ]
+  ],
+  "cat": "civic",
+  "rank": 1
  },
  {
   "id": "egmore",
@@ -200,7 +228,9 @@
   "lat": 13.07775,
   "h": 30,
   "r": 200,
-  "blurb": "The Indo-Saracenic station for trains to the south."
+  "blurb": "The Indo-Saracenic station for trains to the south.",
+  "cat": "station",
+  "rank": 1
  },
  {
   "id": "museum",
@@ -210,7 +240,9 @@
   "lat": 13.0704,
   "h": 26,
   "r": 180,
-  "blurb": "Known for its Chola bronzes and the Amaravati marbles."
+  "blurb": "Known for its Chola bronzes and the Amaravati marbles.",
+  "cat": "culture",
+  "rank": 1
  },
  {
   "id": "omandurar",
@@ -220,7 +252,9 @@
   "lat": 13.06944,
   "h": 44,
   "r": 200,
-  "blurb": "Built as a new assembly complex, now a multi-speciality hospital."
+  "blurb": "Built as a new assembly complex, now a multi-speciality hospital.",
+  "cat": "civic",
+  "rank": 2
  },
  {
   "id": "lic",
@@ -246,7 +280,9 @@
     80.26638,
     13.06416
    ]
-  ]
+  ],
+  "cat": "civic",
+  "rank": 1
  },
  {
   "id": "spencer",
@@ -256,7 +292,9 @@
   "lat": 13.06164,
   "h": 38,
   "r": 150,
-  "blurb": "The Anna Salai mall on the site of the old Spencer’s store."
+  "blurb": "The Anna Salai mall on the site of the old Spencer’s store.",
+  "cat": "market",
+  "rank": 2
  },
  {
   "id": "parthasarathy",
@@ -286,7 +324,9 @@
     80.27636,
     13.05392
    ]
-  ]
+  ],
+  "cat": "temple",
+  "rank": 1
  },
  {
   "id": "kapaleeshwarar",
@@ -316,7 +356,9 @@
     80.26989,
     13.03365
    ]
-  ]
+  ],
+  "cat": "temple",
+  "rank": 1
  },
  {
   "id": "santhome",
@@ -334,7 +376,9 @@
     80.2778,
     13.03361
    ]
-  ]
+  ],
+  "cat": "church",
+  "rank": 1
  },
  {
   "id": "valluvar",
@@ -346,7 +390,9 @@
   "r": 170,
   "blurb": "A stone temple chariot honouring the poet Thiruvalluvar.",
   "model": "chariot",
-  "heading": 180
+  "heading": 180,
+  "cat": "monument",
+  "rank": 1
  },
  {
   "id": "semmozhi",
@@ -356,7 +402,9 @@
   "lat": 13.05047,
   "h": 20,
   "r": 160,
-  "blurb": "The botanical garden beside the Gemini flyover."
+  "blurb": "The botanical garden beside the Gemini flyover.",
+  "cat": "park",
+  "rank": 2
  },
  {
   "id": "tnagar",
@@ -366,7 +414,9 @@
   "lat": 13.04144,
   "h": 26,
   "r": 200,
-  "blurb": "The heart of the city’s busiest shopping district."
+  "blurb": "The heart of the city’s busiest shopping district.",
+  "cat": "market",
+  "rank": 1
  },
  {
   "id": "vadapalani",
@@ -396,7 +446,9 @@
     80.21364,
     13.05314
    ]
-  ]
+  ],
+  "cat": "temple",
+  "rank": 1
  },
  {
   "id": "cmbt",
@@ -406,7 +458,9 @@
   "lat": 13.06669,
   "h": 24,
   "r": 260,
-  "blurb": "One of Asia’s largest bus stations."
+  "blurb": "One of Asia’s largest bus stations.",
+  "cat": "station",
+  "rank": 1
  },
  {
   "id": "annatower",
@@ -424,7 +478,9 @@
     80.21382,
     13.08633
    ]
-  ]
+  ],
+  "cat": "park",
+  "rank": 1
  },
  {
   "id": "kathipara",
@@ -434,7 +490,9 @@
   "lat": 13.00769,
   "h": 26,
   "r": 240,
-  "blurb": "The cloverleaf interchange at Guindy."
+  "blurb": "The cloverleaf interchange at Guindy.",
+  "cat": "bridge",
+  "rank": 1
  },
  {
   "id": "mount",
@@ -444,7 +502,9 @@
   "lat": 13.00511,
   "h": 28,
   "r": 200,
-  "blurb": "The hill church overlooking the airport, linked by tradition to St Thomas."
+  "blurb": "The hill church overlooking the airport, linked by tradition to St Thomas.",
+  "cat": "church",
+  "rank": 1
  },
  {
   "id": "airport",
@@ -454,7 +514,9 @@
   "lat": 12.9833,
   "h": 40,
   "r": 420,
-  "blurb": "Terminals and runways at Meenambakkam and Tirusulam."
+  "blurb": "Terminals and runways at Meenambakkam and Tirusulam.",
+  "cat": "station",
+  "rank": 1
  },
  {
   "id": "guindypark",
@@ -464,7 +526,9 @@
   "lat": 12.99948,
   "h": 30,
   "r": 500,
-  "blurb": "A national park inside the city, home to blackbuck and spotted deer."
+  "blurb": "A national park inside the city, home to blackbuck and spotted deer.",
+  "cat": "park",
+  "rank": 1
  },
  {
   "id": "library",
@@ -474,7 +538,9 @@
   "lat": 13.01701,
   "h": 52,
   "r": 150,
-  "blurb": "The nine-storey public library at Kotturpuram."
+  "blurb": "The nine-storey public library at Kotturpuram.",
+  "cat": "learning",
+  "rank": 1
  },
  {
   "id": "iitm",
@@ -484,7 +550,9 @@
   "lat": 12.9916,
   "h": 30,
   "r": 350,
-  "blurb": "A leafy campus carved out of the Guindy forest."
+  "blurb": "A leafy campus carved out of the Guindy forest.",
+  "cat": "learning",
+  "rank": 1
  },
  {
   "id": "phoenix",
@@ -494,7 +562,9 @@
   "lat": 12.99137,
   "h": 34,
   "r": 180,
-  "blurb": "The large mall at Velachery."
+  "blurb": "The large mall at Velachery.",
+  "cat": "market",
+  "rank": 2
  },
  {
   "id": "tidel",
@@ -504,7 +574,9 @@
   "lat": 12.98967,
   "h": 58,
   "r": 180,
-  "blurb": "The IT park that opened up the Old Mahabalipuram Road corridor."
+  "blurb": "The IT park that opened up the Old Mahabalipuram Road corridor.",
+  "cat": "civic",
+  "rank": 2
  },
  {
   "id": "elliots",
@@ -522,7 +594,9 @@
     80.27211,
     12.99942
    ]
-  ]
+  ],
+  "cat": "water",
+  "rank": 1
  },
  {
   "id": "banyan",
@@ -534,7 +608,9 @@
   "r": 170,
   "blurb": "The great banyan in the Theosophical Society gardens.",
   "model": "banyan",
-  "heading": 0
+  "heading": 0,
+  "cat": "park",
+  "rank": 1
  },
  {
   "id": "marundeeswarar",
@@ -568,7 +644,9 @@
     80.25994,
     12.98487
    ]
-  ]
+  ],
+  "cat": "temple",
+  "rank": 1
  },
  {
   "id": "kasimedu",
@@ -578,7 +656,9 @@
   "lat": 13.12839,
   "h": 18,
   "r": 300,
-  "blurb": "The fishing harbour of north Chennai."
+  "blurb": "The fishing harbour of north Chennai.",
+  "cat": "industry",
+  "rank": 2
  },
  {
   "id": "port",
@@ -588,6 +668,8 @@
   "lat": 13.09377,
   "h": 36,
   "r": 420,
-  "blurb": "One of the oldest artificial harbours on India’s east coast."
+  "blurb": "One of the oldest artificial harbours on India’s east coast.",
+  "cat": "industry",
+  "rank": 1
  }
 ]
