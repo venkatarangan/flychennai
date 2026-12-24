@@ -136,7 +136,7 @@ function airframe(): THREE.BufferGeometry {
     { z: 0.308, y: 0.19, w: 0.176, h: 0.026, hb: 0.01, n: 3 },
   ];
   p.list.push(loft(roof, CANVAS, 40));
-  p.list.push(loft(roof.map((s) => ({ ...s, y: 0.19, w: s.w + 0.006, h: 0.008, hb: 0.016 })), YELLOW, 40));
+  p.list.push(loft(roof.map((s) => ({ ...s, y: 0.186, z: s.z + (s.z > 0 ? 0.007 : -0.007), w: s.w + 0.006, h: 0.007, hb: 0.014 })), YELLOW, 40));
   for (const z of [-0.055, 0.12]) {
     const h = z < 0 ? 0.086 : 0.0848;
     p.list.push(loft([-0.008, 0.008].map((d) => ({ z: z + d, y: 0.19, w: 0.2095, h: h + 0.0025, hb: 0, n: 3 })), SEAM, 40));
