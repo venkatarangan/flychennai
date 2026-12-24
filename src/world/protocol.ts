@@ -1,5 +1,5 @@
 /** Messages between World (main thread) and tile.worker.ts. */
-import type { SatInfo } from "./paint";
+import type { FineInfo, SatInfo } from "./satellite";
 
 export interface TreeData { matrices: Float32Array; colors: Float32Array; count: number }
 
@@ -22,9 +22,10 @@ export interface TileGeo {
 }
 
 export type ToWorker =
-  | { type: "init"; dataBase: string; satCore: SatInfo | null; satWide: SatInfo | null; pack: number }
-  | { type: "tile"; id: number; ix: number; iz: number; tex: number; mask: number; geo: boolean }
-  | { type: "cancel"; id: number };
+  | { type: "init"; dataBase: string; satCore: SatInfo | null; satWide: SatInfo | null; satFine: FineInfo | null; pack: number }
+  | { type: "tile"; id: number; ix: number; iz: number; tex: number; mask: number; geo: boolean; fine: boolean }
+  | { type: "cancel"; id: number }
+  | { type: "drop-fine" };
 
 export type FromWorker =
   | { type: "ready"; canPaint: boolean; wide: ImageBitmap | null; ocean: Uint8Array | null; oceanSize: number }

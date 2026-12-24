@@ -5,7 +5,8 @@ import type { HeightQuery, TimeId } from "../core/types";
 import { sampleTerrain, Sections } from "./decode";
 import { backdropMaterial, buildingMaterial, groundMaterial, makeUniforms, plainMaterial } from "./materials";
 import { boatGeometry, broadleafGeometry, palmGeometry, roomGeometry, stallGeometry, tankGeometry } from "./meshes";
-import { oceanMask, paintTile, type AnyCanvas, type SatInfo } from "./paint";
+import { oceanMask, paintTile, type AnyCanvas } from "./paint";
+import { FineCache, readSat, type FineChunk, type FineInfo, type SatInfo } from "./satellite";
 import { GRID_CELL, GRID_MARGIN, GRID_N, type FromWorker, type TileGeo, type ToWorker, type TreeData } from "./protocol";
 import { Sky } from "./sky";
 
@@ -28,7 +29,7 @@ const MAX_INFLIGHT = 2;
 interface Manifest {
   tiles: string[];
   /** Set when tiles are bundled by tools/pack-tiles.mjs. */ pack?: number;
-  sat?: { core?: SatInfo; wide?: SatInfo };
+  sat?: { core?: SatInfo; wide?: SatInfo; fine?: FineInfo };
 }
 
 interface Tile {
@@ -48,7 +49,7 @@ interface Tile {
   fails: number; retryAt: number;
 }
 
-interface Job { id: number; tile: Tile; tex: number; geo: boolean }
+interface Job { id: number; tile: Tile; tex: number; geo: boolean; fine: boolean; chunks?: FineChunk[] }
 type TileResult = Extract<FromWorker, { type: "tile" }>;
 
 export class World implements HeightQuery {
@@ -61,6 +62,9 @@ export class World implements HeightQuery {
   private tiles = new Map<string, Tile>();
   private manifest = new Set<string>();
   private satCore: SatInfo | null = null;
+  private satFine: FineInfo | null = null;
+  /** only when this thread has to paint; otherwise the worker keeps the chunks */
+  private fineCache: FineCache | null = null;
   private jobs = new Map<number, Job>();
   private results: { job: Job; res: TileResult }[] = [];
   private nextJob = 1;
@@ -140,6 +144,7 @@ export class World implements HeightQuery {
     const man = (await res.json()) as Manifest;
     this.manifest = new Set(man.tiles);
     this.satCore = man.sat?.core ?? null;
+    this.satFine = man.sat?.fine ?? null;
     const wide = man.sat?.wide ?? null;
     if (wide) this.wideInfo.value.set(wide.x0, wide.z0, wide.size);
 
@@ -150,7 +155,7 @@ export class World implements HeightQuery {
         if (e.data.type !== "ready") return;
         this.onReady(e.data, wide).then(resolve, reject);
       };
-      this.send({ type: "init", dataBase: this.dataBase, satCore: this.satCore, satWide: wide, pack: man.pack ?? 0 });
+      this.send({ type: "init", dataBase: this.dataBase, satCore: this.satCore, satWide: wide, satFine: this.satFine, pack: man.pack ?? 0 });
     });
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.onMessage(e.data);
 
@@ -212,6 +217,11 @@ export class World implements HeightQuery {
     }
     this.sky.fogBase = p.fog;
     this.sky.update(0);
+    if (q === "low") {
+      // phones: give the 5 m chunks back
+      this.fineCache?.clear();
+      this.send({ type: "drop-fine" });
+    }
     this.planned.x = Infinity;
   }
 
@@ -269,6 +279,7 @@ export class World implements HeightQuery {
     for (const t of [...this.tiles.values()]) this.free(t);
     for (const r of this.results) closeBitmaps(r.res);
     this.results.length = 0;
+    this.fineCache?.clear();
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.onRestored);
     this.scene.remove(this.group);
     if (this.scene.fog === this.sky.fog) this.scene.fog = null;
@@ -288,6 +299,7 @@ export class World implements HeightQuery {
     this.canPaint = m.canPaint;
     let ocean = m.ocean;
     if (!m.canPaint) {
+      if (this.satFine) this.fineCache = new FineCache(this.dataBase, this.satFine);
       if (this.satCore) this.satImage = await createImageBitmap(await (await fetch(this.dataBase + this.satCore.file)).blob()).catch(() => null);
       if (m.wide && wide) ocean = oceanMask(m.wide, domCanvas, m.oceanSize);
     }
@@ -372,11 +384,13 @@ export class World implements HeightQuery {
       const q = this.queue.shift()!;
       const t = q.tile;
       if (t.job || t.waiting || this.tiles.get(t.key) !== t) continue;
-      const job: Job = { id: this.nextJob++, tile: t, tex: q.tex, geo: q.geo };
+      // 5 m chunks only for the sharp nearby textures: they are where it shows, and it keeps few in memory
+      const fine = !!this.satFine && this.quality !== "low" && q.tex >= 1024;
+      const job: Job = { id: this.nextJob++, tile: t, tex: q.tex, geo: q.geo, fine };
       t.job = job.id;
       this.jobs.set(job.id, job);
       const mask = q.tex >= 1024 ? 512 : q.tex / 2;
-      this.send({ type: "tile", id: job.id, ix: t.ix, iz: t.iz, tex: q.tex, mask, geo: q.geo });
+      this.send({ type: "tile", id: job.id, ix: t.ix, iz: t.iz, tex: q.tex, mask, geo: q.geo, fine });
     }
   }
 
@@ -402,7 +416,12 @@ export class World implements HeightQuery {
     this.workerMs.push(m.ms);
     if (this.workerMs.length > 40) this.workerMs.shift();
     t.waiting = true;
-    this.results.push({ job, res: m });
+    if (m.raw && job.fine && this.fineCache) {
+      void this.fineCache.forTile(t.ix, t.iz).then((chunks) => {
+        job.chunks = chunks;
+        if (!this.disposed) this.results.push({ job, res: m });
+      });
+    } else this.results.push({ job, res: m });
   }
 
   /** Move at most one finished tile to the GPU. */
@@ -421,7 +440,8 @@ export class World implements HeightQuery {
     let ground: ImageBitmap | AnyCanvas | null = res.ground, mask: ImageBitmap | AnyCanvas | null = res.mask;
     if (res.raw) {
       const size = job.tex >= 1024 ? 512 : job.tex / 2;
-      ({ ground, mask } = paintTile(new Sections(res.raw), t.ix, t.iz, job.tex, size, this.satImage, this.satCore, domCanvas));
+      const sat = readSat(this.satImage, this.satCore, job.chunks?.filter((c) => c.img.width > 0) ?? [], this.satFine?.res ?? 0, t.ix, t.iz, domCanvas);
+      ({ ground, mask } = paintTile(new Sections(res.raw), t.ix, t.iz, job.tex, size, sat, domCanvas));
     }
     if (ground && mask) this.addGround(t, job.tex, ground, mask);
     this.lod(t, rectDist(t.ix, t.iz, this.focus.x, this.focus.z));

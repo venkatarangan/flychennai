@@ -98,8 +98,27 @@ export function groundMaterial(u: Uniforms, map: THREE.Texture, mask: { value: T
     sh.fragmentShader = "uniform sampler2D uMask;\n" + NOISE + WATER + sh.fragmentShader
       .replace("#include <map_fragment>", /* glsl */ `#include <map_fragment>
         vec2 wp = vFcWorld.xz;
-        float grain = fcNoiseAA(wp * 0.9) * 0.6 + fcNoiseAA(wp * 0.23) * 0.4;
-        diffuseColor.rgb *= 0.91 + 0.18 * grain;`)
+        {
+          // what lies here, judged from the painted colour: growth, warm bare ground, or grey paving and road
+          vec3 c = diffuseColor.rgb;
+          float green = smoothstep(0.004, 0.05, c.g - max(c.r, c.b));
+          // pale sand is left smooth: it has its own tracks and tones
+          float earth = smoothstep(0.015, 0.09, c.r - c.b) * (1.0 - green) * (1.0 - 0.75 * smoothstep(0.38, 0.55, c.g));
+          // each scale turned differently, so no lattice shows
+          float pebble = fcNoiseAA(mat2(4.3, 1.9, -1.9, 4.3) * wp) - 0.5;
+          float clod = fcNoiseAA(mat2(0.71, -0.62, 0.62, 0.71) * wp) - 0.5;
+          float yard = fcNoiseAA(mat2(0.11, 0.21, -0.21, 0.11) * wp + 17.0) - 0.5;
+          float broad = fcNoiseAA(mat2(0.052, -0.031, 0.031, 0.052) * wp + 41.0) - 0.5;
+          float rough = 0.35 + 0.65 * max(earth, green);
+          float shade = (clod * 0.2 + pebble * 0.36) * rough + pebble * 0.1 + yard * 0.14 + broad * 0.12;
+          // clumps of leaves, stones and litter
+          shade += green * (clod * 0.3 + yard * 0.2);
+          c *= 1.0 + shade;
+          // dry grass and reddish soil in drifts
+          c = mix(c, c * vec3(0.93, 1.02, 0.68), earth * clamp(yard * 2.0 - broad, 0.0, 0.65));
+          c = mix(c, c * vec3(1.06, 0.93, 0.82), earth * clamp(broad * 1.8 + clod, 0.0, 0.55));
+          diffuseColor.rgb = c;
+        }`)
       .replace("#include <opaque_fragment>", /* glsl */ `
         vec3 mk = texture2D(uMask, vMapUv).rgb;
         float wet = smoothstep(0.3, 0.7, mk.r);
@@ -144,27 +163,31 @@ export function groundMaterial(u: Uniforms, map: THREE.Texture, mask: { value: T
 export function buildingMaterial(u: Uniforms) {
   const m = new THREE.MeshLambertMaterial({ flatShading: true });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uNight: u.uNight });
+    Object.assign(sh.uniforms, { uNight: u.uNight, uZenith: u.uZenith, uHorizon: u.uHorizon });
     sh.vertexShader = /* glsl */ `
       attribute float aH;
       attribute vec4 aInfo;
       varying vec3 vLoc;
-      varying vec4 vB;   // height above ground, total height, seed, kind
+      varying vec3 vB;   // height above ground, seed, kind (+32 main road, +64 sober)
       varying float vRoof;
       flat varying vec2 vOrigin;
+      flat varying vec3 vPack; // last two info bytes of the provoking vertex, and its roof flag
     ` + sh.vertexShader
       .replace("#include <beginnormal_vertex>", "vec3 objectNormal = vec3(0.0, 1.0, 0.0);")
       .replace("#include <begin_vertex>", /* glsl */ `#include <begin_vertex>
         vLoc = position * 0.05;
         vOrigin = vLoc.xz;
         vRoof = step(127.5, aInfo.y);
-        vB = vec4(aH * 0.05, (aInfo.z * 256.0 + aInfo.w) * 0.1, aInfo.x, aInfo.y - 128.0 * vRoof);`);
+        vB = vec3(aH * 0.05, aInfo.x, aInfo.y - 128.0 * vRoof);
+        vPack = vec3(aInfo.zw, vRoof);`);
     sh.fragmentShader = /* glsl */ `
       uniform float uNight;
+      uniform vec3 uZenith, uHorizon;
       varying vec3 vLoc;
-      varying vec4 vB;
+      varying vec3 vB;
       varying float vRoof;
       flat varying vec2 vOrigin;
+      flat varying vec3 vPack;
     ` + NOISE + /* glsl */ `
       vec3 fcLin(float r, float g, float b) { return pow(vec3(r, g, b) / 255.0, vec3(2.2)); }
       // mostly whites, creams and weathered greys; a quarter pastel; a few stronger colours
@@ -172,9 +195,10 @@ export function buildingMaterial(u: Uniforms) {
         if (t < 0.17) return fcLin(238., 236., 229.);
         if (t < 0.32) return fcLin(232., 224., 203.);
         if (t < 0.43) return fcLin(224., 220., 211.);
-        if (t < 0.53) return fcLin(188., 184., 175.);
+        if (t < 0.50) return fcLin(192., 186., 174.);
+        if (t < 0.57) return fcLin(212., 228., 234.);  // blue lime wash
         if (t < 0.61) return fcLin(206., 204., 198.);
-        if (t < 0.69) return fcLin(228., 208., 154.);
+        if (t < 0.69) return fcLin(230., 204., 138.);  // ochre lime wash
         if (t < 0.76) return fcLin(226., 186., 158.);
         if (t < 0.82) return fcLin(178., 207., 184.);
         if (t < 0.87) return fcLin(172., 197., 218.);
@@ -206,10 +230,15 @@ export function buildingMaterial(u: Uniforms) {
       .replace("#include <color_fragment>", /* glsl */ `#include <color_fragment>
         vec3 fcGlow = vec3(0.0);
         {
-          float h = vB.x, top = vB.y;
-          float seed = floor(vB.z + 0.5), kind = floor(vB.w + 0.5);
+          float h = vB.x;
+          float seed = floor(vB.y + 0.5), kind = floor(vB.z + 0.5);
           float big = step(63.5, kind);
           kind -= 64.0 * big;
+          float main = step(31.5, kind);
+          kind -= 32.0 * main;
+          float word = floor(vPack.x + 0.5) * 256.0 + floor(vPack.y + 0.5);
+          // walls end their triangles on a wall vertex, whose word is the building's height
+          float top = word * 0.1;
           float r1 = fcHash(vec2(seed, 1.7)), r2 = fcHash(vec2(seed, 9.2)), r3 = fcHash(vec2(seed, 23.4));
           vec3 wall = fcPaint(r1);
           if (kind == 2.0) wall = r2 < 0.35 ? fcLin(150., 176., 196.) : r2 < 0.6 ? fcLin(198., 208., 214.) : wall;
@@ -224,45 +253,115 @@ export function buildingMaterial(u: Uniforms) {
             if (kind == 3.0) col = (r2 < 0.8 || big > 0.5 ? fcLin(156., 164., 170.) : fcLin(168., 132., 112.)) * (0.88 + 0.24 * step(0.5, fract((vLoc.x + vLoc.z) * 0.35)) * (1.0 - smoothstep(0.2, 0.5, fwidth(vLoc.x * 0.35))));
             else if (kind == 6.0) col = r2 < 0.45 ? fcLin(166., 134., 88.) : r2 < 0.65 ? fcLin(100., 140., 188.) : fcLin(180., 98., 68.);
             else if (kind == 4.0) col = r2 < 0.5 ? fcLin(214., 160., 96.) : fcLin(232., 226., 212.);
+            if (vPack.z > 0.5 && word > 0.5) {
+              // the colour the satellite saw here: red 5, green 5, blue 4 bits, weight 2
+              vec3 sat = vec3(floor(word / 2048.0) / 31.0, mod(floor(word / 64.0), 32.0) / 31.0, mod(floor(word / 4.0), 16.0) / 15.0);
+              col = mix(col, pow(sat, vec3(2.2)), 0.32 + 0.14 * mod(word, 4.0));
+            }
             float grime = fcNoiseAA(vLoc.xz * 0.28 + seed) * 0.6 + fcNoiseAA(vLoc.xz * 1.3) * 0.4;
             col *= 0.8 + 0.34 * grime;
+            // repaired patches and damp stains on big terraces
+            float patchy = fcNoiseAA(mat2(0.09, 0.05, -0.05, 0.09) * vLoc.xz + seed * 3.1);
+            col *= 1.0 - 0.15 * smoothstep(0.6, 0.78, patchy) * (kind == 3.0 ? 0.4 : 1.0);
+            col *= 1.0 + 0.08 * smoothstep(0.38, 0.22, patchy);
           } else {
             col *= 0.8 + 0.2 * smoothstep(0.0, 5.0, h);
             float aw = max(fwidth(h), 0.02);
+            float u = length(vLoc.xz - vOrigin); // metres along the wall from its corner
+            float au = max(fwidth(u), 0.02);
+            float plain = step(top, 2.6) + step(3.5, kind) * step(kind, 4.5) + step(5.5, kind);
+            // tall offices are glazed; flats of a few floors have balconies
+            float glazed = kind == 2.0 && top > 15.0 && r2 < 0.75 ? 1.0 : big > 0.5 && top > 26.0 && kind != 4.0 && r2 < 0.3 ? 1.0 : 0.0;
+            float flats = (kind == 1.0 || kind == 0.0) && top > 5.8 && top < 34.0 && r3 < (kind == 1.0 ? 0.75 : 0.45) ? 1.0 - glazed : 0.0;
+            // uneven lime wash, and black streaks running down from under the coping
+            col *= 0.93 + 0.14 * fcNoiseAA(vec2(u * 0.45 + seed, h * 0.6));
+            float streak = fcNoiseAA(vec2(u * 2.3 + seed * 1.7, h * 0.22));
+            float run = (1.0 - smoothstep(0.1, 1.2 + 2.2 * r3, top - h)) * step(h, top) * (1.0 - glazed);
+            col *= 1.0 - run * (0.12 + 0.34 * smoothstep(0.45, 0.85, streak)) * vec3(0.85, 0.95, 1.1);
+            col *= 1.0 - 0.22 * (1.0 - smoothstep(0.15, 1.3, h + streak - 0.5)) * (1.0 - glazed);
             // slab edge at the roof line, and the parapet coping above it
             col = mix(col, mix(col, vec3(0.86, 0.84, 0.78), 0.65), max(fcBox(h, top - 0.22, top + 0.04, aw), fcBox(h, top + 0.66, top + 2.0, aw)));
-            if (top > 2.6 && kind != 4.0 && kind != 6.0) {
-              float u = length(vLoc.xz - vOrigin); // metres along the wall from its corner
-              float bay = kind == 2.0 ? 1.7 : 2.3 + r2 * 1.1;
+            if (plain < 0.5) {
+              float bay = glazed > 0.5 ? 1.5 : kind == 2.0 ? 1.7 : flats > 0.5 ? 2.5 + r2 * 0.9 : 2.3 + r2 * 1.1;
               vec2 g = vec2(u / bay, h / 3.1);
               vec2 fw = max(fwidth(g), vec2(1e-3));
               vec2 f = fract(g);
+              vec2 cell = floor(g);
               float floors = max(1.0, floor((top - 0.2) / 3.1));
               float below = clamp((floors - g.y) / fw.y + 0.5, 0.0, 1.0);
-              vec4 box = kind == 2.0 ? vec4(0.06, 0.94, 0.3, 0.82) : kind == 3.0 ? vec4(0.3, 0.7, 0.55, 0.78) : vec4(0.24, 0.76, 0.3, 0.74);
+              vec4 box = glazed > 0.5 ? vec4(0.04, 0.96, 0.22, 0.97) : kind == 2.0 ? vec4(0.06, 0.94, 0.3, 0.82) : kind == 3.0 ? vec4(0.3, 0.7, 0.55, 0.78) : vec4(0.24, 0.76, 0.3, 0.74);
               float cover = (box.y - box.x) * (box.w - box.z);
               float win = fcBox(f.x, box.x, box.y, fw.x) * fcBox(f.y, box.z, box.w, fw.y);
               float fade = smoothstep(0.2, 0.55, max(fw.x, fw.y));
+              float sharp = below * (1.0 - fade);
               float w = mix(win, cover, fade) * below;
               vec3 glass = kind == 2.0 ? fcLin(74., 112., 140.) : fcLin(78., 88., 100.);
-              // sunshade over each window, and a floor band
-              float shade = fcBox(f.y, box.w, box.w + 0.1, fw.y) * fcBox(f.x, box.x - 0.09, box.y + 0.09, fw.x) * below * (1.0 - fade);
-              float band = kind == 2.0 || r3 < 0.35 ? fcBox(f.y, 0.92, 1.1, fw.y) * below * (1.0 - fade) : 0.0;
-              col = mix(col, vec3(0.82, 0.8, 0.74), band * 0.6);
-              col = mix(col, glass, w * 0.78);
-              col = mix(col, vec3(0.9, 0.87, 0.8), shade);
-              // ground floor shop fronts
-              if ((kind == 2.0 || r3 > 0.86) && h < 2.9) {
-                float shop = floor(g.x * 0.7);
-                float hs = fcHash(vec2(shop, seed + 3.0));
-                vec3 sc = hs < 0.2 ? fcLin(172., 94., 82.) : hs < 0.4 ? fcLin(86., 118., 156.) : hs < 0.55 ? fcLin(208., 176., 106.) : hs < 0.7 ? fcLin(96., 134., 108.) : fcLin(128., 122., 114.);
-                float sf = smoothstep(0.2, 0.5, fw.x * 0.7);
-                col = mix(col, mix(sc, fcLin(150., 130., 110.), sf), fcBox(h, 2.1, 2.9, aw));
-                col = mix(col, glass, fcBox(h, 0.0, 2.1, aw) * 0.55);
+              if (glazed > 0.5) {
+                // curtain wall: tinted panes mirroring the sky, pale frames, floor spandrels
+                glass = r1 < 0.45 ? fcLin(70., 118., 138.) : r1 < 0.75 ? fcLin(66., 96., 134.) : fcLin(96., 112., 108.);
+                float pane = fcHash(cell + seed);
+                vec3 sky = mix(uHorizon, uZenith, 0.25 + 0.5 * clamp(h / max(top, 1.0), 0.0, 1.0));
+                glass = mix(glass, sky, (0.22 + 0.22 * mix(pane, 0.5, fade)) * (1.0 - 0.6 * uNight));
+                col = mix(mix(fcLin(186., 192., 196.), fcLin(108., 122., 134.), step(0.5, r3)), glass, w * 0.96);
+              } else {
+                float band = kind == 2.0 || r3 < 0.35 ? fcBox(f.y, 0.92, 1.1, fw.y) * sharp : 0.0;
+                col = mix(col, vec3(0.82, 0.8, 0.74), band * 0.6);
+                col = mix(col, glass, w * 0.78);
+                // frame and grille, the sunshade above each window and the shadow it throws
+                col = mix(col, vec3(0.75, 0.73, 0.68), win * sharp * 0.5 * (fcBox(f.x, 0.485, 0.515, fw.x) + fcBox(f.y, 0.5, 0.53, fw.y)));
+                float shade = fcBox(f.y, box.w, box.w + 0.09, fw.y) * fcBox(f.x, box.x - 0.09, box.y + 0.09, fw.x) * sharp;
+                col *= 1.0 - 0.42 * fcBox(f.y, box.w - 0.11, box.w, fw.y) * fcBox(f.x, box.x - 0.05, box.y + 0.13, fw.x) * sharp;
+                col = mix(col, vec3(0.9, 0.87, 0.8), shade);
               }
+              // balconies: stacked in every other bay, above the ground floor
+              if (flats > 0.5 && mod(cell.x + floor(r1 * 7.0), 2.0) < 0.5) {
+                float up = step(1.0, cell.y) * sharp;
+                float across = fcBox(f.x, 0.05, 0.95, fw.x) * up;
+                // the door behind, in the shade of the balcony above
+                col = mix(col, glass * 0.7, fcBox(f.x, 0.3, 0.7, fw.x) * fcBox(f.y, 0.08, 0.74, fw.y) * up);
+                col *= 1.0 - 0.4 * fcBox(f.y, 0.7, 1.0, fw.y) * across;
+                // railing: bars, or a solid parapet wall in the house colour
+                float bars = mix(step(0.45, fract(u * 5.0)), 0.55, smoothstep(0.15, 0.4, au * 5.0));
+                vec3 rail = r2 < 0.45 ? fcLin(62., 60., 62.) : r2 < 0.65 ? fcLin(226., 222., 212.) : wall * 0.92;
+                float solid = r2 < 0.65 ? bars : 1.0;
+                col = mix(col, rail, fcBox(f.y, 0.08, 0.36, fw.y) * across * solid);
+                col = mix(col, rail * 1.15, fcBox(f.y, 0.35, 0.39, fw.y) * across);
+                // slab, and the shadow it throws on the floor below
+                col = mix(col, vec3(0.83, 0.8, 0.73), fcBox(f.y, 0.0, 0.08, fw.y) * across);
+              }
+              if (flats > 0.5 && mod(cell.x + floor(r1 * 7.0), 2.0) < 0.5) col *= 1.0 - 0.38 * fcBox(f.y, 0.86, 1.02, fw.y) * fcBox(f.x, 0.08, 1.0, fw.x) * step(cell.y + 1.5, floors) * sharp;
+
+              // ground floor shop fronts
+              float shops = max(kind == 2.0 || r3 > 0.86 ? 1.0 : 0.0, main);
+              float shopGlow = 0.0;
+              if (shops > 0.5 && kind != 3.0 && h < 3.25) {
+                float x = u / 3.3 + r1;
+                float fx = fract(x), sw = au / 3.3;
+                float hs = fcHash(vec2(floor(x), seed + 3.0)), ht = fcHash(vec2(floor(x) + 7.0, seed));
+                float detail = 1.0 - smoothstep(0.08, 0.3, sw);
+                vec3 sign = hs < 0.2 ? fcLin(178., 62., 50.) : hs < 0.4 ? fcLin(40., 92., 156.) : hs < 0.55 ? fcLin(224., 170., 44.) : hs < 0.7 ? fcLin(44., 128., 90.) : hs < 0.85 ? fcLin(232., 228., 216.) : fcLin(122., 52., 112.);
+                // behind: an open shop, or a rolled steel shutter
+                float open = step(0.38, ht);
+                float ribs = mix(step(0.55, fract(h * 7.0)), 0.45, smoothstep(0.15, 0.45, aw * 7.0));
+                vec3 steel = ht < 0.12 ? fcLin(92., 112., 132.) : ht < 0.24 ? fcLin(88., 118., 96.) : fcLin(150., 148., 142.);
+                vec3 goods = mix(fcLin(54., 44., 38.), sign * 0.7, step(0.62, fcNoiseAA(vec2(u * 3.0, h * 3.5) + seed)) * 0.75);
+                vec3 front = mix(steel * (0.82 + 0.3 * ribs), goods, open);
+                front = mix(front, col, fcBox(fx, -0.1, 0.05, sw) + fcBox(fx, 0.95, 1.1, sw));
+                col = mix(col, mix(sign * 0.45 + 0.08, front, detail), fcBox(h, -1.0, 2.3, aw));
+                // awning with stripes, its shadow, and the painted board above with blocks standing for letters
+                col *= 1.0 - 0.45 * fcBox(h, 1.78, 2.14, aw) * detail;
+                float stripe = mix(step(0.5, fract(u * 1.6)), 0.5, smoothstep(0.15, 0.4, au * 1.6));
+                col = mix(col, mix(sign, vec3(0.8, 0.77, 0.7), stripe * step(ht, 0.7)), fcBox(h, 2.12, 2.42, aw) * step(0.25, fcHash(vec2(floor(x), seed + 9.0))));
+                float board = fcBox(h, 2.46, 3.12, aw) * fcBox(fx, 0.04, 0.96, sw);
+                vec3 ink = hs > 0.7 && hs < 0.85 ? fcLin(150., 40., 40.) : fcLin(240., 236., 220.);
+                float words = fcBox(h, 2.66, 2.93, aw) * fcBox(fx, 0.16, 0.84, sw) * mix(step(0.35, fcHash(vec2(floor(u * 4.5), seed))), 0.6, smoothstep(0.12, 0.35, au * 4.5));
+                col = mix(col, mix(sign, ink, words), board);
+                shopGlow = open * fcBox(h, 0.0, 2.1, aw) * fcBox(fx, 0.08, 0.92, sw);
+                shopGlow = mix(0.4 * fcBox(h, 0.0, 2.1, aw), shopGlow, detail) + 0.25 * board;
+              }
+
               // about a third of windows lit, more in tall blocks. Far away each cell keeps its own
               // light; only when cells shrink below a pixel does a wall settle to its average glow.
-              vec2 cell = floor(g);
               float rl = fcHash(cell + vec2(seed * 7.1, seed * 3.3));
               float frac = 0.16 + 0.38 * r2 + 0.12 * smoothstep(12.0, 30.0, top);
               float lit = step(rl, frac);
@@ -271,8 +370,10 @@ export function buildingMaterial(u: Uniforms) {
               float gone = smoothstep(0.45, 1.1, max(fw.x, fw.y));
               vec3 near = lc * lit * mix(win * 1.15, cover * 1.6, fade);
               vec3 avg = vec3(0.95, 0.66, 0.36) * frac * cover * 1.5;
-              fcGlow = mix(near, avg, gone) * below * uNight * (kind == 2.0 || big > 0.5 ? 0.7 : 1.0);
-              if ((kind == 2.0 || r3 > 0.86) && h < 2.1) fcGlow += vec3(1.0, 0.72, 0.4) * uNight * 0.3;
+              fcGlow = mix(near, avg, gone) * below * uNight * (glazed > 0.5 ? 0.6 : kind == 2.0 || big > 0.5 ? 0.7 : 1.0);
+              if (shops > 0.5 && kind != 3.0 && h < 3.25) {
+                fcGlow = fcGlow * step(3.1, h) + (col * 1.6 + vec3(0.25, 0.17, 0.08)) * shopGlow * uNight;
+              }
               // street light spilling onto the base of walls
               fcGlow += wall * vec3(1.0, 0.45, 0.14) * uNight * 0.07 * (1.0 - smoothstep(0.0, 8.0, h));
             }

@@ -1,44 +1,35 @@
 /** Paints a tile's ground colour texture and its R water / G road light / B ocean mask. Runs in the worker (or, as a fallback, on the main thread). */
 import { Sections } from "./decode";
 
-export interface SatInfo { file: string; x0: number; z0: number; size: number }
-export type AnyCanvas = OffscreenCanvas | HTMLCanvasElement;
-export type Ctx = OffscreenCanvasRenderingContext2D;
-export type MakeCanvas = (w: number, h: number) => AnyCanvas;
+import { groundPlots, mottle, seeded, treeShade } from "./ground";
+import { PLAIN, type AnyCanvas, type Ctx, type MakeCanvas, type SatPixels } from "./satellite";
+
+export type { AnyCanvas, MakeCanvas } from "./satellite";
 
 const ctx2d = (c: AnyCanvas, read = false) => c.getContext("2d", read ? { willReadFrequently: true } : undefined) as Ctx;
 
-/** Land tone used where there is no satellite image. */
-const PLAIN = [188, 180, 164];
-
 /**
- * Satellite crop, upsampled 4x with a cubic B-spline (softens the 10 m pixels) and warmed a little.
- * Sampled by world position, so neighbouring tiles agree exactly at their shared edge.
- * The same colour treatment is repeated for far land in materials.ts.
+ * Satellite crop, upsampled to 2.5 m and warmed a little: a cubic B-spline softens the 10 m pixels of sat-core,
+ * a Mitchell filter keeps the edges of the 5 m chunks. Sampled by world position, so neighbouring tiles agree
+ * exactly at their shared edge. The same colour treatment is repeated for far land in materials.ts.
  */
-function satPatch(sat: CanvasImageSource | null, info: SatInfo | null, ix: number, iz: number, make: MakeCanvas): AnyCanvas {
+function satPatch(sat: SatPixels | null, ix: number, iz: number, every: number, make: MakeCanvas): AnyCanvas {
   const OUT = 404, STEP = 2.5; // 400 px per tile + 2 px bleed
   const cv = make(OUT, OUT);
   const g = ctx2d(cv);
-  if (!sat || !info) {
+  if (!sat) {
     g.fillStyle = `rgb(${PLAIN.join(",")})`;
     g.fillRect(0, 0, OUT, OUT);
     return cv;
   }
-  const w = (sat as ImageBitmap).width;
-  const mpp = info.size / w;
-  const left = (ix * 1000 - info.x0) / mpp, topPx = (iz * 1000 - info.z0) / mpp;
-  const sx = Math.floor(left) - 3, sy = Math.floor(topPx) - 3;
-  const sw = Math.ceil(1000 / mpp) + 7;
-  const tmp = make(sw, sw);
-  const tg = ctx2d(tmp, true);
-  tg.fillStyle = `rgb(${PLAIN.join(",")})`;
-  tg.fillRect(0, 0, sw, sw);
-  tg.drawImage(sat, -sx, -sy);
-  const src = tg.getImageData(0, 0, sw, sw).data;
+  const { data: src, w: sw, mpp, fine } = sat;
   const out = g.createImageData(OUT, OUT);
   const od = out.data;
 
+  const B = fine ? 1 / 3 : 1, C = fine ? 1 / 3 : 0;
+  const kernel = (x: number) => (x < 1
+    ? ((12 - 9 * B - 6 * C) * x * x * x + (-18 + 12 * B + 6 * C) * x * x + 6 - 2 * B) / 6
+    : ((-B - 6 * C) * x * x * x + (6 * B + 30 * C) * x * x + (-12 * B - 48 * C) * x + 8 * B + 24 * C) / 6);
   const tap = new Int32Array(OUT), wts = new Float32Array(OUT * 4);
   const tapY = new Int32Array(OUT), wtsY = new Float32Array(OUT * 4);
   const fill = (off: number, t: Int32Array, wt: Float32Array) => {
@@ -46,14 +37,14 @@ function satPatch(sat: CanvasImageSource | null, info: SatInfo | null, ix: numbe
       const s = off + ((o - 2 + 0.5) * STEP) / mpp - 0.5;
       const i = Math.floor(s), f = s - i;
       t[o] = i - 1;
-      wt[o * 4] = ((1 - f) * (1 - f) * (1 - f)) / 6;
-      wt[o * 4 + 1] = (3 * f * f * f - 6 * f * f + 4) / 6;
-      wt[o * 4 + 2] = (-3 * f * f * f + 3 * f * f + 3 * f + 1) / 6;
-      wt[o * 4 + 3] = (f * f * f) / 6;
+      wt[o * 4] = kernel(1 + f);
+      wt[o * 4 + 1] = kernel(f);
+      wt[o * 4 + 2] = kernel(1 - f);
+      wt[o * 4 + 3] = kernel(2 - f);
     }
   };
-  fill(left - sx, tap, wts);
-  fill(topPx - sy, tapY, wtsY);
+  fill((ix * 1000 - sat.x0) / mpp, tap, wts);
+  fill((iz * 1000 - sat.z0) / mpp, tapY, wtsY);
   // horizontal pass, then vertical
   const mid = new Float32Array(sw * OUT * 3);
   for (let y = 0; y < sw; y++) {
@@ -67,6 +58,7 @@ function satPatch(sat: CanvasImageSource | null, info: SatInfo | null, ix: numbe
       mid[q] = r; mid[q + 1] = gg; mid[q + 2] = b;
     }
   }
+  const lum = fine ? new Float32Array(OUT * OUT) : null;
   for (let y = 0; y < OUT; y++) {
     for (let x = 0; x < OUT; x++) {
       let r = 0, gg = 0, b = 0;
@@ -74,9 +66,10 @@ function satPatch(sat: CanvasImageSource | null, info: SatInfo | null, ix: numbe
         const wk = wtsY[y * 4 + k], q = ((tapY[y] + k) * OUT + x) * 3;
         r += mid[q] * wk; gg += mid[q + 1] * wk; b += mid[q + 2] * wk;
       }
+      if (lum) lum[y * OUT + x] = 0.3 * r + 0.59 * gg + 0.11 * b;
       // lift and warm toward the pale sandy ground seen between Chennai buildings; keep green where green
       const green = Math.min(1, Math.max(0, (gg - Math.max(r, b)) / 14));
-      const m = 0.66 * (1 - 0.75 * green);
+      const m = 0.58 * (1 - 0.75 * green);
       const o = (y * OUT + x) * 4;
       od[o] = r + (PLAIN[0] - r) * m;
       od[o + 1] = gg + (PLAIN[1] - gg) * m + green * 6;
@@ -84,7 +77,34 @@ function satPatch(sat: CanvasImageSource | null, info: SatInfo | null, ix: numbe
       od[o + 3] = 255;
     }
   }
+  if (lum) {
+    // the blend above also flattens the fine detail that was just paid for: give its local contrast back
+    const R = 2, row = new Float32Array(OUT * OUT);
+    const box = (from: Float32Array, to: Float32Array, step: number, line: number) => {
+      for (let j = 0; j < OUT; j++) {
+        for (let i = 0; i < OUT; i++) {
+          let sum = 0;
+          for (let k = -R; k <= R; k++) sum += from[j * line + Math.min(OUT - 1, Math.max(0, i + k)) * step];
+          to[j * line + i * step] = sum / (2 * R + 1);
+        }
+      }
+    };
+    const low = new Float32Array(OUT * OUT);
+    box(lum, row, 1, OUT);
+    box(row, low, OUT, 1);
+    for (let i = 0; i < OUT * OUT; i++) {
+      const d = (lum[i] - low[i]) * 0.9;
+      od[i * 4] += d; od[i * 4 + 1] += d; od[i * 4 + 2] += d;
+    }
+  }
   g.putImageData(out, 0, 0);
+  // open-ground drifts, worked out at 5 m (10 m for the small far textures) and laid over
+  const HALF = Math.ceil((OUT - 1) / every) + 1;
+  const layer = make(HALF, HALF);
+  const lg = ctx2d(layer), li = lg.createImageData(HALF, HALF);
+  mottle(li.data, HALF, od, OUT, every, ix * 1000 + (0.5 - 2) * STEP, iz * 1000 + (0.5 - 2) * STEP, STEP * every);
+  lg.putImageData(li, 0, 0);
+  g.drawImage(layer, 0.5 - every / 2, 0.5 - every / 2, HALF * every, HALF * every); // layer pixel i is centred on patch pixel i * every
   return cv;
 }
 
@@ -100,15 +120,16 @@ const LAMPS: ([number, number, number] | null)[] = [
 
 export function paintTile(
   s: Sections, ix: number, iz: number, tex: number, maskSize: number,
-  sat: CanvasImageSource | null, satInfo: SatInfo | null, make: MakeCanvas,
+  sat: SatPixels | null, make: MakeCanvas,
 ): { ground: AnyCanvas; mask: AnyCanvas } {
   const ground = make(tex, tex), mask = make(maskSize, maskSize);
   const g = ctx2d(ground), m = ctx2d(mask);
   const k = tex / 1000, mk = maskSize / 1000;
 
-  const patch = satPatch(sat, satInfo, ix, iz, make);
+  const patch = satPatch(sat, ix, iz, tex >= 1024 ? 2 : 4, make);
   g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = "high";
+  // the patch is already smooth: bilinear is enough, and several times cheaper to rasterise than "high"
+  g.imageSmoothingQuality = "low";
   g.drawImage(patch, -5 * k, -5 * k, 1010 * k, 1010 * k);
   m.fillStyle = "#000";
   m.fillRect(0, 0, maskSize, maskSize);
@@ -132,7 +153,7 @@ export function paintTile(
     polys.push({ type: aType[a], path });
   }
   const STYLE: Record<number, [string, number]> = {
-    14: ["#bdc07c", 0.6], 13: ["#adba84", 0.7], 8: ["#c7c0b6", 0.5], 9: ["#b3a797", 0.65], 11: ["#d3cab8", 0.7], 10: ["#bebcb6", 0.95],
+    14: ["#bdc07c", 0.6], 13: ["#adba84", 0.7], 8: ["#c7c0b6", 0.35], 9: ["#b3a797", 0.55], 11: ["#d3cab8", 0.7], 10: ["#bebcb6", 0.95],
     3: ["#93b562", 0.82], 4: ["#769a54", 0.85], 6: ["#93a878", 0.8], 7: ["#adc473", 0.95], 5: ["#eedcb0", 0.97],
     2: ["#4f8f93", 1], 12: ["#58bdd0", 1], 1: ["#2f7f8e", 1],
   };
@@ -179,8 +200,7 @@ export function paintTile(
     if (poly.type !== 5) continue;
     g.save();
     g.clip(poly.path, "evenodd");
-    let n = Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663) ^ 0x5bd1e995;
-    const rnd = () => ((n = (Math.imul(n, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
+    const rnd = seeded(ix, iz, 0x5bd1e995);
     for (let i = 0; i < 90; i++) {
       const x = rnd() * 1000, z = rnd() * 1000, r = 14 + rnd() * 45;
       const tone = rnd() < 0.55 ? "150,122,82" : "255,246,218";
@@ -215,6 +235,9 @@ export function paintTile(
     }
     g.restore();
   }
+
+  groundPlots(g, s, ix, iz, sat, tex);
+  treeShade(g, s, make);
 
   // ---------------- roads ----------------
   const cls = s.get(20, Uint8Array), wid = s.get(21, Uint8Array), flg = s.get(22, Uint8Array), cnt = s.get(23, Uint16Array), rp = s.get(24, Int16Array);
@@ -257,6 +280,22 @@ export function paintTile(
     }
   }
   g.lineCap = "butt";
+  if (tex >= 2048) {
+    // patched and dusty asphalt
+    for (let c = 0; c <= 4; c++) {
+      for (const rd of byClass[c]) {
+        trace(g, rd);
+        g.setLineDash([6, 23, 2.5, 41, 11, 67]);
+        g.lineDashOffset = (rd.start * 13) % 150;
+        g.strokeStyle = rd.start % 4 < 2 ? "rgba(46,46,52,0.22)" : "rgba(188,178,160,0.2)";
+        g.lineWidth = rd.w * 0.45;
+        g.stroke();
+      }
+    }
+    g.setLineDash([]);
+    g.lineDashOffset = 0;
+    parked(g, byClass[4], rp, ix, iz);
+  }
   // lane marks and median
   if (tex >= 1024) {
     for (let c = 0; c <= 2; c++) {
@@ -379,6 +418,32 @@ export function paintTile(
   m.setLineDash([]);
   m.globalCompositeOperation = "source-over";
   return { ground, mask };
+}
+
+/** Scooters, cars and carts left along the edges of residential streets. */
+function parked(g: Ctx, roads: Road[], rp: Int16Array, ix: number, iz: number) {
+  const rnd = seeded(ix, iz, 0x2b992ddf);
+  const colours = ["#eceae4", "#8e3026", "#2a4a74", "#202226", "#caa62e", "#9aa0a6"];
+  const paths = colours.map(() => new Path2D());
+  for (const rd of roads) {
+    for (let i = 0; i + 1 < rd.n; i++) {
+      const j = rd.start + i * 2;
+      const ax = rp[j] * 0.05, az = rp[j + 1] * 0.05, bx = rp[j + 2] * 0.05, bz = rp[j + 3] * 0.05;
+      const l = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / l, uz = (bz - az) / l;
+      for (let at = 5 + rnd() * 25; at < l - 4; at += 4 + rnd() * rnd() * 45) {
+        const side = (rnd() < 0.5 ? -1 : 1) * (rd.w / 2 - 0.3);
+        const x = ax + ux * at - uz * side, z = az + uz * at + ux * side;
+        const car = rnd() < 0.35, hl = car ? 1.9 : 0.85, hw = car ? 0.8 : 0.35;
+        const p = paths[(rnd() * colours.length) | 0];
+        p.moveTo(x + ux * hl - uz * hw, z + uz * hl + ux * hw);
+        p.lineTo(x + ux * hl + uz * hw, z + uz * hl - ux * hw);
+        p.lineTo(x - ux * hl + uz * hw, z - uz * hl - ux * hw);
+        p.lineTo(x - ux * hl - uz * hw, z - uz * hl + ux * hw);
+        p.closePath();
+      }
+    }
+  }
+  paths.forEach((p, i) => { g.fillStyle = colours[i]; g.fill(p); });
 }
 
 /** Ocean = whatever is connected to the eastern edge of the wide satellite image with the same colour. */

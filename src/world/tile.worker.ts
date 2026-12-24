@@ -1,7 +1,8 @@
 /** Fetches, gunzips and builds tiles off the main thread. */
 import { gunzipIfNeeded, Sections } from "./decode";
 import { buildGeometry } from "./build";
-import { oceanMask, paintTile, type SatInfo, type MakeCanvas } from "./paint";
+import { oceanMask, paintTile } from "./paint";
+import { FineCache, readSat, type FineChunk, type FineInfo, type MakeCanvas, type SatInfo } from "./satellite";
 import type { FromWorker, ToWorker, TileGeo } from "./protocol";
 
 const post = (m: FromWorker, t: Transferable[] = []) => (self as unknown as Worker).postMessage(m, t);
@@ -13,6 +14,8 @@ const canPaint = (() => {
 let dataBase = "./data/";
 let satCore: ImageBitmap | null = null;
 let satInfo: SatInfo | null = null;
+let fineInfo: FineInfo | null = null;
+let fineCache: FineCache | null = null;
 let ready: Promise<void> = Promise.resolve();
 const cache = new Map<string, ArrayBuffer>(); // decompressed tiles, for re-painting at another LOD
 const aborts = new Map<number, AbortController>();
@@ -26,6 +29,8 @@ async function image(file: string) {
 async function init(m: Extract<ToWorker, { type: "init" }>) {
   dataBase = m.dataBase;
   satInfo = m.satCore;
+  fineInfo = m.satFine;
+  if (fineInfo && canPaint) fineCache = new FineCache(dataBase, fineInfo);
   pack = m.pack;
   let wide: ImageBitmap | null = null;
   let ocean: Uint8Array | null = null;
@@ -89,21 +94,23 @@ async function tile(m: Extract<ToWorker, { type: "tile" }>) {
   try {
     await ready;
     const buf = await load(`${m.ix}_${m.iz}`, ac.signal);
+    const fine: FineChunk[] = m.fine && fineCache ? await fineCache.forTile(m.ix, m.iz) : [];
     // let queued cancel messages run before the expensive part
     await new Promise((r) => setTimeout(r, 0));
     ac.signal.throwIfAborted();
     const t0 = performance.now();
     const s = new Sections(buf);
     const transfer: Transferable[] = [];
+    const sat = canPaint ? readSat(satCore, satInfo, fine, fineInfo?.res ?? 0, m.ix, m.iz, make) : null;
     let geo: TileGeo | null = null;
     if (m.geo) {
-      geo = buildGeometry(s, m.ix, m.iz);
+      geo = buildGeometry(s, m.ix, m.iz, sat);
       for (const a of [geo.terrain, geo.bVerts, geo.bInfo, geo.bIndex, geo.pIndex, geo.dPos, geo.dCol, geo.grid]) if (a) transfer.push(a.buffer);
       for (const t of [geo.broad, geo.palm, geo.tanks, geo.rooms, geo.boats, geo.stalls]) transfer.push(t.matrices.buffer, t.colors.buffer);
     }
     let ground: ImageBitmap | null = null, mask: ImageBitmap | null = null, raw: ArrayBuffer | null = null;
     if (canPaint) {
-      const painted = paintTile(s, m.ix, m.iz, m.tex, m.mask, satCore, satInfo, make);
+      const painted = paintTile(s, m.ix, m.iz, m.tex, m.mask, sat, make);
       ground = (painted.ground as OffscreenCanvas).transferToImageBitmap();
       mask = (painted.mask as OffscreenCanvas).transferToImageBitmap();
       transfer.push(ground, mask);
@@ -122,6 +129,7 @@ async function tile(m: Extract<ToWorker, { type: "tile" }>) {
 self.onmessage = (e: MessageEvent<ToWorker>) => {
   const m = e.data;
   if (m.type === "init") ready = init(m);
+  else if (m.type === "drop-fine") fineCache?.clear();
   else if (m.type === "cancel") aborts.get(m.id)?.abort();
   else void tile(m);
 };

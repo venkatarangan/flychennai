@@ -2,6 +2,7 @@
 import earcut from "earcut";
 import { Sections, sampleTerrain } from "./decode";
 import { GRID_CELL, GRID_MARGIN, GRID_N, type TileGeo, type TreeData } from "./protocol";
+import { satAt, type SatPixels } from "./satellite";
 
 export const hash = (a: number, b = 0) => {
   let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul((b | 0) + 0x165667b1, 0x85ebca6b);
@@ -102,7 +103,77 @@ function beachLife(s: Sections, seed: number, terrain: Float32Array) {
   return { boats, stalls };
 }
 
-export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
+/** Is (x,z) beside a motorway, primary, secondary or tertiary road? Such buildings get shopfronts. */
+function mainRoadTest(s: Sections) {
+  const cls = s.get(20, Uint8Array), wid = s.get(21, Uint8Array), flg = s.get(22, Uint8Array), cnt = s.get(23, Uint16Array), rp = s.get(24, Int16Array);
+  const CELL = 50, cells = new Map<number, number[]>(), segs: number[] = [];
+  let at = 0;
+  for (let r = 0; r < cls.length; r++) {
+    const from = at;
+    at += cnt[r] * 2;
+    if (cls[r] < 1 || cls[r] > 3 || flg[r] & 3) continue; // not motorways, bridges or tunnels
+    const reach = (wid[r] * 0.25) / 2 + 11;
+    for (let i = from; i + 2 < at; i += 2) {
+      const ax = rp[i] * 0.05, az = rp[i + 1] * 0.05, bx = rp[i + 2] * 0.05, bz = rp[i + 3] * 0.05;
+      const k = segs.length;
+      segs.push(ax, az, bx, bz, reach);
+      for (let cx = Math.floor((Math.min(ax, bx) - reach) / CELL); cx <= Math.floor((Math.max(ax, bx) + reach) / CELL); cx++) {
+        for (let cz = Math.floor((Math.min(az, bz) - reach) / CELL); cz <= Math.floor((Math.max(az, bz) + reach) / CELL); cz++) {
+          const key = cx * 1000 + cz;
+          let list = cells.get(key);
+          if (!list) cells.set(key, (list = []));
+          list.push(k);
+        }
+      }
+    }
+  }
+  return (x: number, z: number) => {
+    for (const k of cells.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) ?? []) {
+      const ax = segs[k], az = segs[k + 1], vx = segs[k + 2] - ax, vz = segs[k + 3] - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1)));
+      if (Math.hypot(x - ax - vx * t, z - az - vz * t) < segs[k + 4]) return true;
+    }
+    return false;
+  };
+}
+
+/**
+ * Roof colour from the satellite picture, packed into 16 bits: red 5, green 5, blue 4, weight 2. 0 = none.
+ * Large roofs are trusted more; a small one is mostly its surroundings. Colour and brightness are clamped so
+ * nothing turns muddy, black or neon, and green (a tree over the roof) is mostly ignored.
+ */
+function roofTint(sat: SatPixels, ox: number, oz: number, flat: number[], area: number): number {
+  const c = flat.length >> 1;
+  let cx = 0, cz = 0;
+  for (let i = 0; i < c; i++) { cx += flat[i * 2]; cz += flat[i * 2 + 1]; }
+  cx = (cx / c) * 0.05; cz = (cz / c) * 0.05;
+  let r = 0, g = 0, b = 0, n = 0;
+  const take = (x: number, z: number) => {
+    satAt(sat, ox + x, oz + z, _rgb);
+    r += _rgb[0]; g += _rgb[1]; b += _rgb[2]; n++;
+  };
+  take(cx, cz);
+  if (area > 250) {
+    const step = Math.max(1, c >> 2);
+    for (let i = 0; i < c; i += step) take((cx + flat[i * 2] * 0.05) / 2, (cz + flat[i * 2 + 1] * 0.05) / 2);
+  }
+  r /= n * 255; g /= n * 255; b /= n * 255;
+  let level = area < 90 ? 0 : area < 250 ? 1 : area < 900 ? 2 : 3;
+  if (g - Math.max(r, b) > 0.012) { level = 0; g = Math.max(r, b); }
+  const lum = 0.3 * r + 0.59 * g + 0.11 * b;
+  // the graded picture is warm everywhere; take out what the whole city shares and keep what differs
+  const cr = r - lum - CITY[0], cg = g - lum - CITY[1], cb = b - lum - CITY[2];
+  const chroma = Math.min(1.2, 0.15 / (Math.max(Math.abs(cr), Math.abs(cg), Math.abs(cb)) || 1));
+  const light = Math.min(0.87, Math.max(0.53, 0.69 + (lum - 0.48) * 0.95));
+  const q = (v: number, max: number) => Math.round(Math.min(1, Math.max(0, light + v * chroma)) * max);
+  return (q(cr, 31) << 11) | (q(cg, 31) << 6) | (q(cb, 15) << 2) | level;
+}
+/** median colour of built land in sat-core, less its brightness */
+const CITY = [0.07, -0.015, -0.11];
+const _rgb = [0, 0, 0];
+
+export function buildGeometry(s: Sections, ix: number, iz: number, sat: SatPixels | null = null): TileGeo {
+  const onMain = mainRoadTest(s);
   const seed0 = Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663);
 
   const tRaw = s.get(1, Int16Array);
@@ -163,13 +234,19 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
 
     let area2 = 0;
     for (let i = 0, j = c - 1; i < c; j = i++) area2 += flat[j * 2] * flat[i * 2 + 1] - flat[i * 2] * flat[j * 2 + 1];
+    let main = 0;
+    for (let i = 0; i < c && !main; i++) if (onMain(flat[i * 2] * 0.05, flat[i * 2 + 1] * 0.05)) main = 32;
+    const tint = sat ? roofTint(sat, ix * 1000, iz * 1000, flat, Math.abs(area2) / 800) : 0;
     const cw = area2 >= 0; // clockwise seen from above (x east, z south), as documented
     // large (over 1500 m2) or tall (over 15 m) blocks take sober colours
     const big = Math.abs(area2) / 800 > 1500 || H > 150 ? 64 : 0;
     const put = (x: number, h: number, z: number, roof: number) => {
       const o = v * 4;
       bVerts[o] = x; bVerts[o + 1] = baseQ + h; bVerts[o + 2] = z; bVerts[o + 3] = h;
-      bInfo[o] = sd; bInfo[o + 1] = (k & 63) | big | roof; bInfo[o + 2] = H >> 8; bInfo[o + 3] = H & 255;
+      // the last two bytes: height for wall vertices, satellite tint for roof vertices. The shader reads them
+      // from the provoking (last) vertex, so wall triangles must end on a vertex without the roof flag
+      const word = roof ? tint : H;
+      bInfo[o] = sd; bInfo[o + 1] = (k & 31) | main | big | roof; bInfo[o + 2] = word >> 8; bInfo[o + 3] = word & 255;
       v++;
     };
     const v0 = v;
@@ -210,7 +287,9 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
       for (let i = 0; i < c; i++) {
         const j = (i + 1) % c;
         const A = p0 + i * 3, D = p0 + j * 3;
-        quadI(pIndex, pi, v0 + i * 2 + 1, A, v0 + j * 2 + 1, D); // outer face, upward from the wall top
+        // outer face, upward from the wall top; each triangle ends on a parapet vertex
+        const a0 = v0 + i * 2 + 1, d0 = v0 + j * 2 + 1;
+        pIndex.set(cw ? [d0, a0, A, d0, A, D] : [a0, d0, A, d0, D, A], pi);
         quadI(pIndex, pi + 6, A, A + 1, D, D + 1);               // coping
         quadI(pIndex, pi + 12, D + 2, D + 1, A + 2, A + 1);      // inner face, seen from the terrace
         pi += 18;
