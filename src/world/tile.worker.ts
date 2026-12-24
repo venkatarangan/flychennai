@@ -48,12 +48,19 @@ async function get(file: string, signal?: AbortSignal) {
 /** Hosts that limit the number of files get tiles in square bundles (tools/pack-tiles.mjs). */
 let pack = 0;
 const packs = new Map<string, Promise<ArrayBuffer>>();
+async function getPack(name: string) {
+  const res = await fetch(dataBase + name);
+  if (!res.ok) throw new Error(`${name}: ${res.status}`);
+  const text = atob((await res.json()).b64), out = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+  return out.buffer;
+}
 async function fromPack(key: string) {
   const [ix, iz] = key.split("_").map(Number);
-  const name = `packs/p${Math.floor(ix / pack)}_${Math.floor(iz / pack)}.bin`;
+  const name = `packs/p${Math.floor(ix / pack)}_${Math.floor(iz / pack)}.json`;
   let p = packs.get(name);
   if (p) packs.delete(name);
-  else { p = get(name); p.catch(() => packs.delete(name)); }
+  else { p = getPack(name); p.catch(() => packs.delete(name)); }
   packs.set(name, p);
   if (packs.size > 14) packs.delete(packs.keys().next().value!);
   const buf = await p, v = new DataView(buf);

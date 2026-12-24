@@ -170,6 +170,7 @@ export class World implements HeightQuery {
       this.clock += 0.03;
       await new Promise((r) => setTimeout(r, 30));
     }
+    if (![...this.tiles.values()].some((t) => t.geo)) throw new Error("no map tiles could be loaded");
     onProgress(1, "Ready");
   }
 
@@ -338,7 +339,7 @@ export class World implements HeightQuery {
         t = { key, ix, iz, group: null, ground: null, material: null, mask: null, buildings: null, parapets: null, trees: [], props: [], geo: null, tex: 0, job: 0, waiting: false, fails: 0, retryAt: 0 };
         this.tiles.set(key, t);
       }
-      if (t.job || t.waiting || t.retryAt > this.clock || (t.fails >= 3 && !t.geo)) return;
+      if (t.job || t.waiting || t.retryAt > this.clock) return;
       const tex = this.texFor(Math.hypot(d, alt), t.tex);
       if (t.geo && tex === t.tex) return;
       const cx = (ix + 0.5) * TILE - x, cz = (iz + 0.5) * TILE - z;
@@ -393,7 +394,7 @@ export class World implements HeightQuery {
     if (m.type === "fail") {
       if (!m.cancelled) {
         t.fails++;
-        t.retryAt = this.clock + 4 * t.fails;
+        t.retryAt = this.clock + Math.min(30, 4 * t.fails); // keep trying: the connection may come back
         console.warn("[world]", m.error);
       }
       return;

@@ -1,4 +1,5 @@
-/** Bundles dist/data/tiles into 4 x 4 tile packs, for hosts that limit the number of files.
+/** Bundles dist/data/tiles into 4 x 4 tile packs, as base64 JSON, for hosts that
+ *  limit the number of files or refuse binary ones. GitHub Pages does not need this.
  *  Usage: npm run build && node tools/pack-tiles.mjs <output folder> */
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 const out = process.argv[2], PACK = 4;
@@ -22,7 +23,7 @@ for (const [k, list] of groups) {
     head.writeUInt32LE(at, o + 4); head.writeUInt32LE(t.data.length, o + 8);
     at += t.data.length;
   });
-  writeFileSync(`${out}/data/packs/p${k}.bin`, Buffer.concat([head, ...list.map((t) => t.data)]));
+  writeFileSync(`${out}/data/packs/p${k}.json`, JSON.stringify({ b64: Buffer.concat([head, ...list.map((t) => t.data)]).toString("base64") }));
 }
 const man = JSON.parse(readFileSync(`${out}/data/manifest.json`, "utf8"));
 writeFileSync(`${out}/data/manifest.json`, JSON.stringify({ ...man, pack: PACK }));
