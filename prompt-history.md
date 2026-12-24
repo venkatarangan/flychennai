@@ -68,6 +68,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 16. > Keep Sea breeze
    - Outcome: Sea breeze stays the default sound, after three samples were sent.
 
+17. > how about this
+   - Screenshot of five ISRO results from 2025. Advice: download both scenes of 15 March 2025 (042910_102_64).
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

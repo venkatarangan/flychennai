@@ -75,3 +75,5 @@ LISS-IV records green, red and near-infrared, but not blue. The game takes its f
 ## Search notes
 
 January to May 2026 gave eight results. 9 January is all cloud. 15 March and 2 May (103_64) are mostly sea. 14 February (102_64, two scenes) covers the city but has scattered small clouds, so it is the fallback if no clearer image turns up in earlier years.
+
+**Chosen: 15 March 2025, scene 042910_102_64, both entries.** The southern one covers the city up to about 13.1 N and looks almost free of cloud. The northern one covers the rest. Its small clouds sit mostly north of the game area.
