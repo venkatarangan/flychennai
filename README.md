@@ -85,9 +85,10 @@ A private repository can use Pages on a paid GitHub plan. The published site its
 
 To use your own domain, `flychennai.mangoidiots.com`, do this later:
 
-1. At your DNS provider, add a CNAME record. Name: `flychennai`. Value: `<username>.github.io`.
-2. On GitHub, go to Settings, then Pages. Enter `flychennai.mangoidiots.com` as the custom domain and save.
-3. When GitHub makes it available, tick Enforce HTTPS.
+1. Publish the site once, as above.
+2. On GitHub, go to Settings, then Pages. Enter `flychennai.mangoidiots.com` as the custom domain and save. Do this before the DNS record, so nobody else can claim the address on GitHub.
+3. In Cloudflare, add a CNAME record. Name: `flychennai`. Target: `<username>.github.io`, without the repository name. Proxy status: DNS only (grey cloud), so GitHub can check the domain and issue its certificate. TTL: Auto.
+4. When GitHub makes it available, tick Enforce HTTPS. This can take up to a day.
 
 You do not need a `CNAME` file in the repository when you deploy with Actions. The custom domain is set in the Pages settings.
 

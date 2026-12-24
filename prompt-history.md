@@ -80,6 +80,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 20. > I have uploaded ISRO data, but for now, we don't need to work on it. I will also publish this only later, not now. Would like to test this version thoroughly while it is in private. ensure you have the logo, social preview added to the repo and used in the github pages and documentation. i have a paid account, so github pages should work in private repo too.
    - Outcome: ISRO files left for the next version. Version 2 is tested as a private preview and not published. Logo and social picture are in the README too.
 
+21. > whats the dns entry I should do in cloudflare, should i enable or disable proxy.
+   - Answer: a CNAME record from `flychennai` to the account's github.io address, proxy off (DNS only), added after the domain is entered in GitHub Pages. Steps are in the README.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
