@@ -19,6 +19,22 @@ test("throttle raises speed, which holds after release", () => {
   assert.equal(d.state.targetSpeed, 40);
 });
 
+test("a set speed is clamped, held and can be stopped", () => {
+  const d = new Drone(state());
+  d.setTargetSpeed(20);
+  run(d, 6, input());
+  assert.equal(d.state.targetSpeed, 20);
+  assert.ok(Math.abs(d.state.speed - 20) < 0.5, `speed ${d.state.speed}`);
+  d.setTargetSpeed(1000);
+  assert.equal(d.state.targetSpeed, 40);
+  d.setTargetSpeed(NaN);
+  assert.equal(d.state.targetSpeed, 40);
+  d.setTargetSpeed(-5);
+  assert.equal(d.state.targetSpeed, 0);
+  run(d, 8, input());
+  assert.ok(d.state.speed < 0.5, `speed ${d.state.speed}`);
+});
+
 test("boost goes to 90 and falls back", () => {
   const d = new Drone(state({ speed: 40, targetSpeed: 40 }));
   run(d, 6, input({ boost: true }));

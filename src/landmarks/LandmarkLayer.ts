@@ -3,14 +3,23 @@ import * as THREE from "three";
 import { clamp, damp, latToZ, lonToX } from "../core/geo.ts";
 import type { AreaName, FlightState, HeightQuery, LabelLanguage, Landmark } from "../core/types.ts";
 import { buildModel, MODEL_SOLIDS, setModelNight } from "./models.ts";
+import { CATEGORY_COLORS, CATEGORY_PATHS } from "../ui/icons.ts";
 
-const FULL = 1500, GONE = 4000, MODEL_RANGE = 6000;
+/** By rank 1, 2, 3: how far a label is seen, where it starts to fade, and how much its distance counts. */
+const GONE = [0, 4000, 2600, 1500], FULL = [0, 1500, 1500, 900], WEIGHT = [0, 0.45, 0.7, 1];
+const MODEL_RANGE = 6000;
+/** Label pictures of places farther than this are freed. */
+const KEEP = 6000;
+/** New label pictures drawn per frame, so a crowded turn does not stall. */
+const DRAWS = 4;
 const DISCOVER_AGL = 400;
 const TA_FONT = `700 34px "Baloo Thambi 2", "Mukta Malar", sans-serif`;
 const EN_FONT = `700 28px "Mukta Malar", "Baloo Thambi 2", sans-serif`;
 /** Canvas pixels per CSS pixel on screen. */
 const SCALE = 2;
 const NAVY = "#1F2A3A", MANGO = "#FFCE00", LEAF = "#A5C93D";
+
+const paths = new Map<string, Path2D>();
 
 interface Entry {
   data: Landmark;
@@ -32,6 +41,7 @@ export class LandmarkLayer {
 
   private scene: THREE.Scene;
   private entries: Entry[];
+  private solid: Entry[];
   private areas: AreaName[];
   private language: LabelLanguage = "both";
   private visible = true;
@@ -57,6 +67,7 @@ export class LandmarkLayer {
       };
     });
     this.scene = scene;
+    this.solid = this.entries.filter((e) => e.data.model);
     void this.loadFonts();
   }
 
@@ -89,7 +100,7 @@ export class LandmarkLayer {
   /** Top of any landmark model at this point, or 0. Combine with the world's obstacleHeight. */
   obstacleHeight(x: number, z: number, world: HeightQuery): number {
     let top = 0;
-    for (const e of this.entries) {
+    for (const e of this.solid) {
       const solids = e.data.model ? MODEL_SOLIDS[e.data.model] : undefined;
       if (!solids || Math.abs(x - e.x) > 140 || Math.abs(z - e.z) > 140) continue;
       const a = THREE.MathUtils.degToRad(e.data.heading ?? 0), c = Math.cos(a), s = Math.sin(a);
@@ -125,10 +136,11 @@ export class LandmarkLayer {
       text = Math.max(text, ctx.measureText(l.text).width);
       th += l.h;
     }
-    const padX = 24, padY = 8, stem = 30, pin = 15, m = 8;
+    const padX = 24, padY = 8, stem = 30, pin = 19, m = 8;
     const pw = Math.ceil(text) + padX * 2, ph = th + padY * 2;
     canvas.width = pw + m * 2;
     canvas.height = m + ph + stem + pin * 2 + 4;
+    canvas.width = Math.max(canvas.width, pin * 2 + 16);
     const cx = canvas.width / 2;
 
     ctx.strokeStyle = "#fff";
@@ -160,19 +172,34 @@ export class LandmarkLayer {
       y += l.h;
     }
 
-    // Mango pin: filled once discovered, an outline before.
+    // The pin carries the kind of place. Found: filled mango with a leaf. Not yet: white, ringed in the kind's colour.
     const py = m + ph + stem + pin - 1;
+    const colour = CATEGORY_COLORS[e.data.cat] ?? NAVY;
     ctx.beginPath();
-    ctx.ellipse(cx, py, pin, pin * 0.9, -0.45, 0, Math.PI * 2);
+    ctx.arc(cx, py, pin - 2, 0, Math.PI * 2);
     ctx.fillStyle = found ? MANGO : "#fff";
     ctx.fill();
-    ctx.lineWidth = found ? 3 : 5;
-    ctx.strokeStyle = found ? NAVY : "#d9a900";
+    ctx.lineWidth = found ? 3 : 4;
+    ctx.strokeStyle = found ? NAVY : colour;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(cx + 8, py - pin, 9, 4.5, -0.6, 0, Math.PI * 2);
-    ctx.fillStyle = LEAF;
-    ctx.fill();
+    const d = CATEGORY_PATHS[e.data.cat];
+    if (d) {
+      let path = paths.get(d);
+      if (!path) paths.set(d, (path = new Path2D(d)));
+      ctx.save();
+      ctx.translate(cx - 12, py - 12);
+      ctx.lineJoin = ctx.lineCap = "round";
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = found ? NAVY : colour;
+      ctx.stroke(path);
+      ctx.restore();
+    }
+    if (found) {
+      ctx.beginPath();
+      ctx.ellipse(cx + 15, py - pin + 3, 9, 4.5, -0.6, 0, Math.PI * 2);
+      ctx.fillStyle = LEAF;
+      ctx.fill();
+    }
 
     const mat = e.sprite.material;
     mat.map?.dispose();
@@ -189,7 +216,7 @@ export class LandmarkLayer {
   private models(camera: THREE.Camera, world: HeightQuery, night: number) {
     setModelNight(night);
     let built = false;
-    for (const e of this.entries) {
+    for (const e of this.solid) {
       if (!e.data.model) continue;
       const d = Math.hypot(e.x - camera.position.x, e.z - camera.position.z);
       if (d > MODEL_RANGE) {
@@ -242,10 +269,14 @@ export class LandmarkLayer {
     const zoom = clamp(Math.min(vw, vh) / 800, 0.72, 1);
     camera.updateMatrixWorld();
 
+    const small = Math.min(vw, vh) < 600;
+    const most = small ? 7 : 12;
+    let draws = 0;
     const candidates: { e: Entry; sx: number; sy: number; score: number; fade: number }[] = [];
     for (const e of this.entries) {
       e.dist = Math.hypot(e.x - camera.position.x, e.z - camera.position.z);
-      const fade = clamp((GONE - e.dist) / (GONE - FULL), 0, 1);
+      const rank = e.data.rank in GONE ? e.data.rank : 1;
+      const fade = e.dist < GONE[rank] ? clamp((GONE[rank] - e.dist) / (GONE[rank] - FULL[rank]), 0, 1) : 0;
       let ok = false;
       if (fade > 0.02) {
         e.y = world.groundHeight(e.x, e.z) + e.data.h;
@@ -254,17 +285,12 @@ export class LandmarkLayer {
           this.v.applyMatrix4(camera.projectionMatrix);
           if (Math.abs(this.v.x) < 1.15 && this.v.y > -1.15 && this.v.y < 1.1) {
             ok = true;
-            const key = `${this.language}|${this.discovered.has(e.data.id)}|${this.version}`;
-            if (e.drawn !== key) {
-              e.drawn = key;
-              this.draw(e, this.discovered.has(e.data.id));
-            }
             candidates.push({
               e, fade,
               sx: ((this.v.x + 1) / 2) * vw,
               sy: ((1 - this.v.y) / 2) * vh,
-              // Nearer wins; a label already on screen keeps its place.
-              score: e.dist * (e.shown ? 0.8 : 1) * (e === this.near ? 0.1 : 1),
+              // Distance weighted by rank; a label already on screen keeps its place.
+              score: e.dist * WEIGHT[rank] * (e.shown ? 0.8 : 1) * (e === this.near ? 0.1 : 1),
             });
           }
         }
@@ -273,20 +299,31 @@ export class LandmarkLayer {
         e.shown = false;
         e.opacity = 0;
         e.sprite.visible = false;
+        if (e.dist > KEEP && e.drawn) this.free(e);
       }
     }
 
     candidates.sort((a, b) => a.score - b.score);
     const taken: [number, number, number, number][] = [];
     for (const { e, sx, sy, fade } of candidates) {
+      const found = this.discovered.has(e.data.id);
+      const key = `${this.language}|${found}|${this.version}`;
+      // A place that cannot get a label is not worth a picture.
+      if (e.drawn !== key && taken.length < most && draws < DRAWS) {
+        draws++;
+        e.drawn = key;
+        this.draw(e, found);
+      }
+      if (!e.drawn) continue;
       const w = e.w * zoom, h = e.h * zoom;
       const box: [number, number, number, number] = [sx - w / 2, sy - h, sx + w / 2, sy - 12];
-      const free = taken.length < 14 &&
+      const free = taken.length < most &&
         taken.every((t) => box[2] < t[0] || box[0] > t[2] || box[3] < t[1] || box[1] > t[3]);
       if (free) taken.push(box);
       e.shown = free;
-      const goal = free ? fade * (this.discovered.has(e.data.id) ? 1 : 0.82) : 0;
-      e.opacity += (goal - e.opacity) * damp(10, dt);
+      const goal = free ? fade * (found ? 1 : 0.88) : 0;
+      // One that has lost its place leaves quickly, before it can sit over the winner.
+      e.opacity += (goal - e.opacity) * damp(free ? 10 : 24, dt);
       const s = e.sprite;
       s.visible = e.opacity > 0.02;
       s.material.opacity = e.opacity;
@@ -294,5 +331,13 @@ export class LandmarkLayer {
       s.scale.set(w / unit, h / unit, 1);
       s.renderOrder = 20 + 1 / (1 + e.dist);
     }
+  }
+
+  private free(e: Entry): void {
+    const mat = e.sprite.material;
+    mat.map?.dispose();
+    mat.map = null;
+    mat.needsUpdate = true;
+    e.drawn = "";
   }
 }

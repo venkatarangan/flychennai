@@ -4,6 +4,8 @@ import { h, iconButton } from "./dom.ts";
 export interface Page {
   title: string;
   wide?: boolean;
+  /** Sound keeps playing while this page is open. */
+  live?: boolean;
   render(body: HTMLElement): void | (() => void);
 }
 
@@ -16,9 +18,9 @@ export class Dialogs {
   private title: HTMLHeadingElement;
   private body: HTMLDivElement;
   private back: HTMLButtonElement;
-  private onChange: (open: boolean) => void;
+  private onChange: (open: boolean, live: boolean) => void;
 
-  constructor(parent: HTMLElement, onChange: (open: boolean) => void) {
+  constructor(parent: HTMLElement, onChange: (open: boolean, live: boolean) => void) {
     this.onChange = onChange;
     this.back = iconButton("back", "Back", () => this.pop());
     this.title = h("h2", { id: "dialog-title" });
@@ -34,6 +36,7 @@ export class Dialogs {
 
   get isOpen(): boolean { return this.stack.length > 0; }
   get current(): string { return this.stack[this.stack.length - 1]?.title ?? ""; }
+  get live(): boolean { return !!this.stack[this.stack.length - 1]?.live; }
 
   open(page: Page): void {
     if (!this.isOpen) this.returnFocus = document.activeElement as HTMLElement | null;
@@ -56,7 +59,7 @@ export class Dialogs {
     this.cleanup = undefined;
     this.root.hidden = true;
     this.body.replaceChildren();
-    this.onChange(false);
+    this.onChange(false, false);
     this.returnFocus?.focus?.();
   }
   /** Draws the current page again, keeping the scroll position. */
@@ -74,9 +77,8 @@ export class Dialogs {
     this.title.textContent = page.title;
     this.back.hidden = this.stack.length < 2;
     this.panel.classList.toggle("wide", !!page.wide);
-    const wasHidden = this.root.hidden;
     this.root.hidden = false;
-    if (wasHidden) this.onChange(true);
+    this.onChange(true, !!page.live);
     this.cleanup = page.render(this.body);
     if (moveFocus) this.body.scrollTop = 0;
     if (moveFocus || !this.root.contains(document.activeElement)) this.panel.focus();

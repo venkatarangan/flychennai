@@ -12,6 +12,10 @@ export interface App {
   flying(): boolean;
   trail(): number[];
   tripDistance(): number;
+  /** True when the satellite picture includes the sharper ISRO-IRS detail. */
+  readonly isro: boolean;
+  pointerOn(): boolean;
+  setPointer(on: boolean): void;
   area(x: number, z: number): AreaName | null;
   placeName(x: number, z: number): string;
 
@@ -23,6 +27,8 @@ export interface App {
   updateSettings(patch: Partial<Settings>): void;
   setTime(id: TimeId): void;
   cycleCamera(): void;
+  /** Speed to hold, m/s. */
+  setSpeed(v: number): void;
   toggleMute(): void;
 
   createSave(name: string): void;

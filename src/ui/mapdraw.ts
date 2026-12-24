@@ -35,7 +35,7 @@ export function drawDot(g: CanvasRenderingContext2D, x: number, y: number, r: nu
   g.arc(x, y, r, 0, Math.PI * 2);
   g.fillStyle = found ? "#FFCE00" : "#ffffff";
   g.fill();
-  g.lineWidth = 2;
+  g.lineWidth = r < 3 ? 1 : r < 4 ? 1.5 : 2;
   g.strokeStyle = "#1F2A3A";
   g.stroke();
 }

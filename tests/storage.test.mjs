@@ -186,3 +186,46 @@ test("trip recorder: starts on movement, ignores jumps, drops short trips", () =
   for (let i = 0; i < 20; i++) { q.x += 2; short.update(q, 0.1); }
   assert.equal(short.finish(), null);
 });
+
+/** Exactly what version 1 wrote: no drone, no sound. */
+const V1 = `{"app":"flychennai","schema":1,"exportedAt":"2026-12-01T10:00:00.000Z",
+  "settings":{"time":"night","quality":"low","camera":"nose","labels":"ta","showLabels":false,"muted":true,"volume":0.3,"invertClimb":true},
+  "session":{"savedAt":"2026-12-01T09:00:00.000Z","flight":{"x":150,"y":45,"z":500,"heading":3.9,"speed":0,"targetSpeed":0,"climb":0,"pitch":0,"roll":0},"time":"night","camera":"nose","trip":null},
+  "saves":[{"id":"s1","name":"Beach","savedAt":"2026-12-01T09:00:00.000Z","flight":{"x":150,"y":45,"z":500,"heading":3.9},"time":"noon","camera":"chase","trip":null}],
+  "trips":[],"discovered":{"marina":"2026-12-01T09:00:00.000Z"}}`;
+
+test("a stored version 1 save loads, with the new settings from the defaults", () => {
+  const mem = new Mem();
+  mem.map.set(S.STORAGE_KEY, V1);
+  const r = new S.SaveStore(mem, known).load();
+  assert.equal(r.source, "stored");
+  assert.equal(r.problem, "");
+  assert.deepEqual(r.data.settings, { time: "night", quality: "low", camera: "nose", labels: "ta", showLabels: false, muted: true, volume: 0.3, invertClimb: true, drone: "auto", sound: "breeze" });
+  assert.equal(r.data.saves.length, 1);
+  assert.ok(r.data.session);
+  assert.ok(r.data.discovered.marina);
+  const imported = S.parseImport(V1, known);
+  assert.ok(imported.ok);
+  assert.equal(imported.data.settings.drone, "auto");
+});
+
+test("drone and sound are kept, and unknown values fall back", () => {
+  const kept = S.cleanSettings({ drone: "kingfisher", sound: "raga" });
+  assert.equal(kept.drone, "kingfisher");
+  assert.equal(kept.sound, "raga");
+  for (const bad of [{ drone: "rocket", sound: "techno" }, { drone: 3, sound: null }, { drone: "__proto__", sound: ["hum"] }]) {
+    const s = S.cleanSettings(bad);
+    assert.equal(s.drone, "auto");
+    assert.equal(s.sound, "breeze");
+  }
+});
+
+test("the nearest-place pointer choice stays in this browser and defaults to on", () => {
+  const mem = new Mem(), store = new S.SaveStore(mem, known);
+  assert.equal(store.pointer, true);
+  store.setPointer(false);
+  assert.equal(new S.SaveStore(mem, known).pointer, false);
+  store.setPointer(true);
+  assert.equal(store.pointer, true);
+  assert.equal(new S.SaveStore(null, known).pointer, true);
+});

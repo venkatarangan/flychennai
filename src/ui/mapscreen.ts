@@ -1,5 +1,5 @@
 /** The large map: pan, zoom, search landmarks and fly there. */
-import type { Landmark } from "../core/types.ts";
+import { CATEGORIES, type Landmark } from "../core/types.ts";
 import { lonToX, latToZ, clamp, WORLD_RADIUS } from "../core/geo.ts";
 import type { App } from "./app.ts";
 import type { Page } from "./dialog.ts";
@@ -21,6 +21,11 @@ export function mapPage(app: App, done: () => void): Page {
       const info = h("div", { class: "map-info", hidden: true, "aria-live": "polite" });
       const list = h("ul", { class: "place-list" });
       const search = h("input", { type: "search", placeholder: "Search places", "aria-label": "Search places" });
+      const filter = h("select", { "aria-label": "Kind of place" }, h("option", { value: "" }, "All kinds"),
+        ...CATEGORIES.map((c) => h("option", { value: c.id }, c.en)));
+      const shown = () => app.landmarks.filter((l) => !filter.value || l.cat === filter.value);
+      /** Famous places first, so they keep their labels and are drawn on top. */
+      const byRank = [...app.landmarks].sort((a, b) => a.rank - b.rank);
       const count = app.landmarks.filter((l) => found[l.id]).length;
 
       const draw = () => {
@@ -41,17 +46,33 @@ export function mapPage(app: App, done: () => void): Page {
         drawPath(g, view, app.trail());
         g.font = "600 14px 'Mukta Malar', sans-serif";
         g.textBaseline = "middle";
-        for (const l of app.landmarks) {
-          const p = pos(l);
-          const [x, y] = toScreen(view, p.x, p.z);
-          drawDot(g, x, y, l === selected ? 9 : 6, !!found[l.id]);
-          if (l === selected || view.scale > 0.35) {
-            g.lineWidth = 4;
-            g.strokeStyle = "#ffffff";
-            g.strokeText(l.en, x + 12, y);
-            g.fillStyle = "#1F2A3A";
-            g.fillText(l.en, x + 12, y);
-          }
+        const on = byRank.filter((l) => (!filter.value || l.cat === filter.value) && l !== selected);
+        const radius = (l: Landmark) => view.scale < 0.05 ? [6, 4.5, 3, 1.8][l.rank]
+          : l.rank === 3 && view.scale < 0.2 ? 3 : l.rank === 2 && view.scale < 0.09 ? 4.5 : 6;
+        const at = (l: Landmark) => toScreen(view, pos(l).x, pos(l).z);
+        for (let i = on.length - 1; i >= 0; i--) {
+          const [x, y] = at(on[i]);
+          drawDot(g, x, y, radius(on[i]), !!found[on[i].id]);
+        }
+        if (selected) drawDot(g, ...at(selected), 9, !!found[selected.id]);
+        // Labels never cover each other: the selected place, then by rank. Lower ranks appear as you zoom in.
+        const taken: [number, number, number, number][] = [];
+        const least = [0, 0.05, 0.11, 0.3];
+        const dots = on.map((l) => ({ l, x: at(l)[0], y: at(l)[1] }));
+        for (const l of selected ? [selected, ...on] : on) {
+          if (l !== selected && !filter.value && view.scale < least[l.rank]) continue;
+          const [x, y] = at(l);
+          if (x < -200 || x > view.w + 20 || y < -20 || y > view.h + 20) continue;
+          const box: [number, number, number, number] = [x + 10, y - 10, x + 16 + g.measureText(l.en).width, y + 10];
+          if (l !== selected && taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
+          // Nor another place's dot.
+          if (l !== selected && dots.some((d) => d.l !== l && d.x > box[0] - 4 && d.x < box[2] + 4 && d.y > box[1] - 4 && d.y < box[3] + 4)) continue;
+          taken.push(box);
+          g.lineWidth = 4;
+          g.strokeStyle = "#ffffff";
+          g.strokeText(l.en, x + 12, y);
+          g.fillStyle = "#1F2A3A";
+          g.fillText(l.en, x + 12, y);
         }
         const [dx, dy] = toScreen(view, f.x, f.z);
         drawDrone(g, dx, dy, f.heading, 12);
@@ -85,7 +106,7 @@ export function mapPage(app: App, done: () => void): Page {
 
       const fill = () => {
         const q = search.value.trim().toLocaleLowerCase();
-        const items = app.landmarks.filter((l) => !q || l.en.toLocaleLowerCase().includes(q) || l.ta.includes(q));
+        const items = shown().filter((l) => !q || l.en.toLocaleLowerCase().includes(q) || l.ta.includes(q));
         list.replaceChildren(...items.map((l) => h("li", {},
           h("button", { type: "button", class: "place", onclick: () => select(l, true) },
             h("span", { class: found[l.id] ? "dot found" : "dot", title: found[l.id] ? "Discovered" : "Not yet discovered" }),
@@ -93,6 +114,11 @@ export function mapPage(app: App, done: () => void): Page {
         if (!items.length) list.append(h("li", { class: "quiet pad" }, "No place matches that."));
       };
       search.addEventListener("input", fill);
+      filter.addEventListener("change", () => {
+        if (selected && filter.value && selected.cat !== filter.value) { selected = null; info.hidden = true; }
+        fill();
+        draw();
+      });
 
       const pointers = new Map<number, { x: number; y: number }>();
       let moved = 0;
@@ -118,7 +144,7 @@ export function mapPage(app: App, done: () => void): Page {
       const up = (e: PointerEvent) => {
         if (!pointers.delete(e.pointerId) || e.type === "pointercancel" || moved > 8 || pointers.size) return;
         let best: Landmark | null = null, bestD = 22;
-        for (const l of app.landmarks) {
+        for (const l of shown()) {
           const [x, y] = toScreen(view, pos(l).x, pos(l).z);
           const d = Math.hypot(x - e.offsetX, y - e.offsetY);
           if (d < bestD) { bestD = d; best = l; }
@@ -146,7 +172,7 @@ export function mapPage(app: App, done: () => void): Page {
           info),
         h("div", { class: "map-side" },
           h("p", { class: "quiet" }, `${count} of ${app.landmarks.length} places discovered`),
-          search, list)));
+          filter, search, list)));
       fill();
       const ro = new ResizeObserver(draw);
       ro.observe(canvas.parentElement!);

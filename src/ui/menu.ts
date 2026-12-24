@@ -1,7 +1,9 @@
 /** Menu pages: save points, trips, settings, export and import, help and credits. */
-import { TIME_PRESETS, type QualityId, type LabelLanguage, type SaveFile, type SavePoint, type Trip } from "../core/types.ts";
+import { CATEGORIES, DRONES, SOUNDS, TIME_PRESETS, type CategoryId, type DroneId, type SoundId, type QualityId, type LabelLanguage, type SaveFile, type SavePoint, type Trip } from "../core/types.ts";
+import { categoryIcon, DRONE_PICTURES } from "./icons.ts";
 import { pathSegments } from "../storage/save.ts";
 import { MIN_TRIP_M } from "../storage/trip.ts";
+import brand from "../assets/logo.webp";
 import logo from "../assets/mangoidiots-logo.png";
 import type { App } from "./app.ts";
 import type { Dialogs, Page } from "./dialog.ts";
@@ -52,6 +54,8 @@ export class Menu {
         body.append(h("div", { class: "stack" },
           item("Resume flight", () => this.dialogs.close(), "btn primary row"),
           item("Map and places", () => this.go(mapPage(app, () => this.dialogs.close()))),
+          item("Drone and sound", () => this.go(this.choices())),
+          item("Collections", () => this.go(this.collections())),
           item("Save points", () => this.go(this.saves())),
           item("My trips", () => this.go(this.trips())),
           item("Settings", () => this.go(this.settings())),
@@ -173,6 +177,89 @@ export class Menu {
     };
   }
 
+  choices(): Page {
+    return {
+      title: "Drone and sound",
+      wide: false,
+      live: true,
+      render: (body) => {
+        const app = this.app;
+        const s = app.data().settings;
+        const group = <T extends string>(legend: string, name: string, items: { id: T; en: string; ta: string; note: string }[], value: T, set: (id: T) => void, picture?: (id: T) => string) =>
+          h("fieldset", { class: `choices ${name}` }, h("legend", {}, legend), ...items.map((c) => {
+            const radio = h("input", { type: "radio", name, value: c.id, checked: c.id === value, onchange: () => { app.click(); set(c.id); } });
+            let art: HTMLElement | null = null;
+            if (picture) {
+              art = h("span", { class: "picture" });
+              art.innerHTML = picture(c.id);
+            }
+            return h("label", { class: "choice" }, radio, art,
+              h("span", { class: "text" }, h("strong", {}, c.en), ta(c.ta, "ta-line"), h("span", { class: "quiet" }, c.note)));
+          }));
+        const silent = h("div", { class: "silent" });
+        const volume = () => {
+          if (!app.data().settings.muted) { silent.replaceChildren(); return; }
+          silent.replaceChildren(h("p", {}, "Sound is off."), button("Turn sound on", () => { app.toggleMute(); volume(); }));
+        };
+        volume();
+        body.append(
+          group<DroneId>("Drone", "drone", DRONES, s.drone, (drone) => app.updateSettings({ drone }), (id) => DRONE_PICTURES[id]),
+          silent,
+          group<SoundId>("Sound", "sound", SOUNDS, s.sound, (sound) => app.updateSettings({ sound })),
+          h("div", { class: "actions end" }, button("Done", () => this.dialogs.pop(), "btn primary")));
+      },
+    };
+  }
+
+  private found(cat: CategoryId): { total: number; got: number } {
+    const found = this.app.data().discovered;
+    const all = this.app.landmarks.filter((l) => l.cat === cat);
+    return { total: all.length, got: all.filter((l) => found[l.id]).length };
+  }
+
+  private bar(got: number, total: number, label: string): HTMLElement {
+    const fill = h("i", {});
+    fill.style.width = `${total ? (got / total) * 100 : 0}%`;
+    return h("span", { class: "meter", role: "progressbar", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": got }, fill);
+  }
+
+  collections(): Page {
+    return {
+      title: "Collections",
+      render: (body) => {
+        const got = this.app.landmarks.filter((l) => this.app.data().discovered[l.id]).length;
+        body.append(h("p", { class: "quiet" }, `${got} of ${this.app.landmarks.length} places found.`),
+          h("ul", { class: "cards" }, ...CATEGORIES.map((c) => {
+            const n = this.found(c.id);
+            const art = h("span", { class: "cat-icon" });
+            art.innerHTML = categoryIcon(c.id);
+            return h("li", {}, h("button", { type: "button", class: "trip collection", onclick: () => this.go(this.collection(c.id)) },
+              art,
+              h("span", { class: "grow" }, h("strong", {}, c.en), ta(c.ta, "ta-line"), this.bar(n.got, n.total, `${c.en} found`)),
+              h("span", { class: "tally" }, `${n.got} of ${n.total}`)));
+          })));
+      },
+    };
+  }
+
+  private collection(cat: CategoryId): Page {
+    const info = CATEGORIES.find((c) => c.id === cat)!;
+    return {
+      title: info.en,
+      render: (body) => {
+        const found = this.app.data().discovered;
+        const n = this.found(cat);
+        const places = this.app.landmarks.filter((l) => l.cat === cat)
+          .sort((a, b) => a.rank - b.rank || a.en.localeCompare(b.en));
+        body.append(h("p", { class: "quiet" }, `${n.got} of ${n.total} found.`), this.bar(n.got, n.total, `${info.en} found`),
+          h("ul", { class: "place-list in-page" }, ...places.map((l) => h("li", { class: "place" },
+            h("span", { class: found[l.id] ? "dot found" : "dot", "aria-hidden": "true" }),
+            h("span", { class: "grow" }, l.en, ta(l.ta, "ta-line"), h("span", { class: "quiet block small" }, found[l.id] ? "Found" : "Not found yet")),
+            h("button", { type: "button", class: "btn", "aria-label": `Fly here: ${l.en}`, onclick: () => { this.app.jumpTo(l); this.dialogs.close(); } }, "Fly here")))));
+      },
+    };
+  }
+
   settings(): Page {
     return {
       title: "Settings",
@@ -195,7 +282,8 @@ export class Menu {
           check("Show place names over the city", s.showLabels, (v) => app.updateSettings({ showLabels: v })),
           check("Sound", !s.muted, (v) => app.updateSettings({ muted: !v })),
           h("label", { class: "field" }, h("span", {}, "Volume"), volume),
-          check("Swap up and down controls", s.invertClimb, (v) => app.updateSettings({ invertClimb: v })));
+          check("Swap up and down controls", s.invertClimb, (v) => app.updateSettings({ invertClimb: v })),
+          check("Point to the nearest place to find", app.pointerOn(), (v) => app.setPointer(v)));
       },
     };
   }
@@ -295,14 +383,17 @@ export class Menu {
         const rows: [string, string][] = [
           ["W or up arrow", "Faster. The speed holds when you let go."], ["S or down arrow", "Slower"],
           ["A, D or side arrows", "Turn left and right"], ["E or R", "Go up"], ["Q or F", "Go down"],
+          ["1, 2, 3", "Slow, cruise and fast (30, 72 and 144 km/h)"], ["0", "Set speed to zero"],
           ["Shift", "Boost"], ["Space", "Stop and hover"], ["Drag, or mouse wheel", "Look around, zoom"],
           ["C", "Change camera"], ["T", "Change time of day"], ["M", "Map and places"],
           ["N", "Sound on or off"], ["L", "Place names on or off"], ["K", "Save this spot"], ["Esc or P", "Pause and menu"],
         ];
         body.append(h("h3", {}, "Keyboard and mouse"),
           h("dl", {}, ...rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+          h("p", {}, "The speed panel has a slider from 0 to 144 km/h and buttons for Stop, Slow, Cruise and Fast. It shows the speed you set and the speed you are flying."),
           h("h3", {}, "Touch"),
           h("dl", {},
+            h("dt", {}, "Speed panel"), h("dd", {}, "Drag the slider, or tap Stop, Slow, Cruise or Fast"),
             h("dt", {}, "Left stick"), h("dd", {}, "Up and down for speed, sideways to turn"),
             h("dt", {}, "Right stick"), h("dd", {}, "Up and down to climb or descend, sideways to look"),
             h("dt", {}, "Boost and Stop"), h("dd", {}, "Hold to go fast, or to hover")));
@@ -314,13 +405,24 @@ export class Menu {
     return {
       title: "About and credits",
       render: (body) => {
+        const isro = this.app.isro ? " Finer ground detail comes from ISRO-IRS imagery." : "";
         body.append(
-          h("img", { src: logo, alt: "Mangoidiots.com", class: "about-logo" }),
-          h("p", {}, "FlyChennai is a relaxed drone flight over Chennai, one of the Mangoidiots games. ", ta("சென்னை மேல் பறப்போம்.")),
-          h("p", {}, "Names, heights and buildings may be out of date or wrong. This is a game, not a map for real navigation or real drone flying."),
+          h("img", { src: brand, alt: "FlyChennai", class: "about-brand" }),
+          h("p", { class: "byline" }, "A free drone flight simulator"),
+          h("p", {}, "FlyChennai is a relaxed drone flight over Chennai, starting at Marina Beach. There are no scores and no timers. You fly, look around and get to know the city. ", ta("சென்னை மேல் பறப்போம்.")),
+          h("h3", {}, "What you can do"),
+          h("ul", {},
+            h("li", {}, `Find ${this.app.landmarks.length} places and fill your collections.`),
+            h("li", {}, "Choose your drone and the sound around it."),
+            h("li", {}, "See the city at six times of day."),
+            h("li", {}, "Save spots, keep your trips and export them.")),
+          h("h3", {}, "Privacy"),
           h("p", {}, "Your trips and settings stay in this browser. Nothing is sent anywhere."),
+          h("p", {}, "Names, heights and buildings may be out of date or wrong. This is a game, not a map for real navigation or real drone flying."),
           h("h3", {}, "Credits"),
-          h("p", {}, "Map data \u00a9 OpenStreetMap contributors (ODbL), via Overture Maps Foundation; buildings also from Google Open Buildings (CC BY 4.0) and Microsoft (ODbL); heights from Google Open Buildings 2.5D Temporal (CC BY 4.0); imagery contains modified Copernicus Sentinel data 2026; terrain Copernicus DEM (\u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA)."),
+          h("p", {}, "Map data \u00a9 OpenStreetMap contributors (ODbL), via Overture Maps Foundation; buildings also from Google Open Buildings (CC BY 4.0) and Microsoft (ODbL); heights from Google Open Buildings 2.5D Temporal (CC BY 4.0); imagery contains modified Copernicus Sentinel data 2026; terrain Copernicus DEM (\u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA)." + isro),
+          h("p", {}, "One of the Mangoidiots games."),
+          h("a", { href: "https://mangoidiots.com/", target: "_blank", rel: "noopener" }, h("img", { src: logo, alt: "Mangoidiots.com", class: "about-logo" })),
           h("p", { class: "quiet" }, `Version ${VERSION}`),
           h("p", { class: "quiet" }, icon("pin"), " Made for the city that begins at the sea."));
       },

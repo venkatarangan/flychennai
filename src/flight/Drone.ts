@@ -50,6 +50,11 @@ export class Drone {
     this.edge = Math.hypot(state.x, state.z) > EDGE_WARN;
   }
 
+  /** Sets the speed to hold, m/s. */
+  setTargetSpeed(v: number): void {
+    if (Number.isFinite(v)) this.state.targetSpeed = clamp(v, 0, CRUISE_MAX);
+  }
+
   update(dt: number, input: ControlInput, world: HeightQuery): void {
     if (!(dt > 0)) return;
     let left = Math.min(dt, 0.25);

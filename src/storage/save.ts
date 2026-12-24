@@ -5,7 +5,8 @@
  * drawn or counted, so a path break is stored as the marker triple [0, 0, -1]. A real point never
  * has y = -1 (the drone flies at least 3 m above the ground, and heights are clamped to >= 0).
  */
-import type { CameraMode, FlightState, LabelLanguage, QualityId, SaveFile, SavePoint, SessionState, Settings, TimeId, Trip } from "../core/types.ts";
+import { DEFAULT_SETTINGS, DRONES, SOUNDS } from "../core/types.ts";
+import type { CameraMode, DroneId, SoundId, FlightState, LabelLanguage, QualityId, SaveFile, SavePoint, SessionState, Settings, TimeId, Trip } from "../core/types.ts";
 
 export const STORAGE_KEY = "flychennai:v1";
 export const BACKUP_KEY = "flychennai:v1:backup";
@@ -28,12 +29,12 @@ const TIMES: TimeId[] = ["dawn", "morning", "noon", "golden", "dusk", "night"];
 const QUALITIES: QualityId[] = ["auto", "low", "medium", "high"];
 const CAMERAS: CameraMode[] = ["chase", "nose", "down"];
 const LANGUAGES: LabelLanguage[] = ["both", "ta", "en"];
+const DRONE_IDS: DroneId[] = DRONES.map((d) => d.id);
+const SOUND_IDS: SoundId[] = SOUNDS.map((d) => d.id);
+/** A small choice of this browser alone, not part of a save: the nearest-place pointer. */
+export const POINTER_KEY = "flychennai:v1:pointer";
 
-// Kept equal to DEFAULT_SETTINGS / START_FLIGHT in core/types.ts (that file is not loadable by Node).
-export const DEFAULTS: Settings = {
-  time: "golden", quality: "auto", camera: "chase", labels: "both",
-  showLabels: true, muted: false, volume: 0.6, invertClimb: false,
-};
+export const DEFAULTS: Settings = DEFAULT_SETTINGS;
 
 export const emptySave = (): SaveFile => ({
   app: "flychennai", schema: 1, exportedAt: "", settings: { ...DEFAULTS },
@@ -69,6 +70,7 @@ export function cleanSettings(v: unknown): Settings {
     camera: oneOf(o.camera, CAMERAS, d.camera), labels: oneOf(o.labels, LANGUAGES, d.labels),
     showLabels: bool(o.showLabels, d.showLabels), muted: bool(o.muted, d.muted),
     volume: num(o.volume, 0, 1, d.volume), invertClimb: bool(o.invertClimb, d.invertClimb),
+    drone: oneOf(o.drone, DRONE_IDS, d.drone), sound: oneOf(o.sound, SOUND_IDS, d.sound),
   };
 }
 
@@ -286,6 +288,12 @@ export class SaveStore {
   constructor(storage: StorageLike | null, known: ReadonlySet<string>) {
     this.storage = storage;
     this.known = known;
+  }
+
+  /** On unless switched off. */
+  get pointer(): boolean { return this.read(POINTER_KEY) !== "off"; }
+  setPointer(on: boolean): void {
+    if (on) this.drop(POINTER_KEY); else if (this.storage) this.put(POINTER_KEY, "off");
   }
 
   private read(key: string): string | null {

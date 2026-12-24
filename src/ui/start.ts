@@ -1,4 +1,5 @@
 /** The first screen, laid over the live city. */
+import brand from "../assets/logo.webp";
 import logo from "../assets/mangoidiots-logo.png";
 import type { App } from "./app.ts";
 import { h, button, ta, when } from "./dom.ts";
@@ -12,16 +13,20 @@ export class StartScreen {
   private label = h("p", { class: "quiet" }, "Getting the city ready");
   private progress: HTMLDivElement;
   private ready = false;
-  private go: { trips(): void; importSave(): void; about(): void };
+  private go: { trips(): void; importSave(): void; about(): void; choices(): void };
 
-  constructor(app: App, go: { trips(): void; importSave(): void; about(): void }) {
+  constructor(app: App, go: { trips(): void; importSave(): void; about(): void; choices(): void }) {
     this.app = app;
     this.go = go;
     this.progress = h("div", { class: "progress" },
       h("div", { class: "track", role: "progressbar", "aria-label": "Loading the city", "aria-valuemin": 0, "aria-valuemax": 100 }, this.bar), this.label);
     this.el = h("div", { class: "start" },
       h("main", { class: "start-card" },
-        h("div", { class: "title" }, h("h1", {}, "FlyChennai"), h("p", { class: "tagline" }, ta("சென்னை மேல் பறப்போம்"))),
+        h("div", { class: "title" },
+          h("h1", { class: "visually-hidden" }, "FlyChennai"),
+          h("img", { src: brand, alt: "FlyChennai", class: "brand" }),
+          h("p", { class: "byline" }, "A free drone flight simulator"),
+          h("p", { class: "tagline" }, ta("சென்னை மேல் பறப்போம்"))),
         h("div", { class: "start-action" }, this.progress, this.buttons),
         h("footer", {},
           h("a", { href: "https://mangoidiots.com/", target: "_blank", rel: "noopener" }, h("img", { src: logo, alt: "Mangoidiots.com" })),
@@ -59,6 +64,7 @@ export class StartScreen {
         h("span", {}, "Continue"), h("small", {}, `${this.app.placeName(s.flight.x, s.flight.z)}, ${when(s.savedAt)}`));
     }
     const small = h("div", { class: "pair" }, button("My trips", act(this.go.trips)), button("Import a save", act(this.go.importSave)));
-    this.buttons.replaceChildren(...[cont, marina, small].filter((x): x is HTMLElement => !!x));
+    const choices = button("Drone and sound", act(this.go.choices));
+    this.buttons.replaceChildren(...[cont, marina, choices, small].filter((x): x is HTMLElement => !!x));
   }
 }

@@ -11,21 +11,23 @@ import "./styles.css";
 import * as THREE from "three";
 import { clamp, lonToX, latToZ, WORLD_RADIUS } from "./core/geo.ts";
 import {
-  START_FLIGHT, TIME_PRESETS,
-  type AreaName, type CameraMode, type FlightState, type HeightQuery, type Landmark, type QualityId, type SaveFile, type SavePoint, type SessionState, type Settings, type TimeId, type Trip,
+  CATEGORIES, SPEED_PRESETS, START_FLIGHT, TIME_PRESETS,
+  type AreaName, type CameraMode, type ControlInput, type FlightState, type HeightQuery, type Landmark, type QualityId, type SaveFile, type SavePoint, type SessionState, type Settings, type TimeId, type Trip,
 } from "./core/types.ts";
 import landmarkData from "./landmarks/landmarks.json";
 import { LandmarkLayer } from "./landmarks/LandmarkLayer.ts";
 import { World } from "./world/World.ts";
 import { Drone } from "./flight/Drone.ts";
 import { DroneModel } from "./flight/DroneModel.ts";
-import { Input } from "./flight/Input.ts";
+import { Input, type InputAction } from "./flight/Input.ts";
 import { CameraRig } from "./flight/CameraRig.ts";
 import { Sound } from "./audio/Sound.ts";
 import { SaveStore, cleanSettings, exportSave, mergeSaves, parseImport, pathSegments, LIMITS, type StorageLike } from "./storage/save.ts";
 import { TripRecorder, newId } from "./storage/trip.ts";
 import type { App, MapInfo } from "./ui/app.ts";
 import { UI } from "./ui/ui.ts";
+
+import { coastProfile, placeMood } from "./ui/mood.ts";
 
 type Level = Exclude<QualityId, "auto">;
 const LEVELS: Level[] = ["low", "medium", "high"];
@@ -84,8 +86,14 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   };
   const areas = await json<AreaName[]>("areas.json").catch(() => [] as AreaName[]);
   let map: MapInfo | null = null;
-  void json<{ map: { file: string; x0: number; z0: number; size: number } }>("manifest.json").then((m) => {
+  let isro = false;
+  /** Easting of the shore by northing, read off the map picture; null until it has loaded. */
+  let coast: ((z: number) => number) | null = null;
+  void json<{ map: { file: string; x0: number; z0: number; size: number }; sat?: { fine?: unknown } }>("manifest.json").then((m) => {
+    isro = !!m.sat?.fine;
+    ui.hud.setIsro(isro);
     const image = new Image();
+    image.addEventListener("load", () => { coast = coastProfile(image, m.map); });
     image.src = dataBase + m.map.file;
     map = { image, x0: m.map.x0, z0: m.map.z0, size: m.map.size };
   }).catch(() => { /* the minimap stays plain */ });
@@ -113,6 +121,8 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   let ready = false;
   let lost = false;
   let timeChanged = 0;
+  let shownDrone = "", shownSound = "", soundTime = "";
+  let pointer = store.pointer;
   let wasNearEdge = false;
   let writeWarned = false;
   let saveTimer = 0;
@@ -169,6 +179,12 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
       timeChanged = performance.now();
     }
     applyQuality();
+    if (s.drone !== shownDrone) {
+      shownDrone = s.drone;
+      model.setLook(s.drone);
+    }
+    if (s.sound !== shownSound) sound.setStyle((shownSound = s.sound));
+    if (s.time !== soundTime) sound.setTime((soundTime = s.time));
     rig.mode = s.camera;
     marks.setLanguage(s.labels);
     marks.setVisible(flying && s.showLabels);
@@ -265,6 +281,10 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     flying: () => flying,
     trail: () => (flying ? recorder.path : data.session?.trip?.path ?? []),
     tripDistance: () => recorder.distanceM,
+    get isro() { return isro; },
+    pointerOn: () => pointer,
+    setPointer: (on) => { pointer = on; store.setPointer(on); },
+    setSpeed: (v) => { drone.setTargetSpeed(v); },
     area,
     placeName,
     click: () => { sound.start(); sound.click(); },
@@ -356,10 +376,10 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     },
   };
 
-  /** Full-screen dialogs pause the flight. */
-  const syncModal = (open: boolean) => {
+  /** Full-screen dialogs pause the flight and the sound, except on a page that previews sound. */
+  const syncModal = (open: boolean, live = false) => {
     input.enabled = flying && !open;
-    if (open || document.hidden) sound.suspend(); else sound.resume();
+    if (!document.hidden && (live || (flying && !open))) sound.resume(); else sound.suspend();
   };
   const ui = new UI(root, app, syncModal);
   ui.touch.connect(input);
@@ -370,7 +390,10 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     data.discovered[l.id] = new Date().toISOString();
     sound.chime();
     const n = Object.keys(data.discovered).length;
-    ui.toast(l.en, `${l.blurb} ${n} of ${landmarks.length} discovered.`, l.ta, 7);
+    const kind = landmarks.filter((x) => x.cat === l.cat);
+    const got = kind.filter((x) => data.discovered[x.id]).length;
+    const name = CATEGORIES.find((c) => c.id === l.cat)?.en ?? "This kind";
+    ui.discovery(l.en, `${l.blurb}\n${name}: ${got} of ${kind.length}. ${n} of ${landmarks.length} places found.`, l.ta);
     persistSoon();
   };
 
@@ -389,6 +412,9 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     if (!playing()) return;
     app.updateSettings({ showLabels: !data.settings.showLabels });
     ui.toast(data.settings.showLabels ? "Place names shown" : "Place names hidden", "", "", 1.6);
+  });
+  [0, SPEED_PRESETS.slow, SPEED_PRESETS.cruise, SPEED_PRESETS.fast].forEach((v, i) => {
+    input.on(`speed${i}` as InputAction, () => { if (playing()) app.setSpeed(v); });
   });
   input.on("time", () => {
     if (!playing()) return;
@@ -413,7 +439,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
       ui.touch.release();
       if (flying) persist();
       sound.suspend();
-    } else if (!ui.dialogs.isOpen) sound.resume();
+    } else syncModal(ui.dialogs.isOpen, ui.dialogs.live);
   });
   addEventListener("pagehide", () => { if (flying) persist(); });
   setInterval(() => { if (playing() && !document.hidden) persist(); }, 5000);
@@ -436,10 +462,18 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     focus.z = camera.position.z + 600;
   };
 
+  const stillSticks: ControlInput = { turn: 0, throttle: 0, climb: 0, boost: false, brake: false, lookX: 0, lookY: 0 };
+  /** While the choice page is open the drone is heard as if cruising gently. */
+  const preview = () => {
+    const s = drone.state;
+    sound.update({ ...s, speed: 14, climb: 0 }, flying ? drone.agl : 45, stillSticks, world.nightFactor, placeMood(places, s.x, s.z, flying ? drone.agl : 45, coast));
+  };
+
   const frame = (now: number) => {
     requestAnimationFrame(frame);
     const real = (now - last) / 1000;
     if (lost || document.hidden) { last = now; return; }
+    if (ready && ui.dialogs.live) preview();
     // Behind a dialog the city is drawn only a few times a second, except while the light changes.
     if (ui.dialogs.isOpen && now - timeChanged > 3000 && now - idleSince < 200) return;
     idleSince = now;
@@ -459,7 +493,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
         rig.update(dt, s, controls, heights, input.zoom);
         recorder.update(s, dt);
         marks.update(dt, camera, s, world, world.nightFactor);
-        sound.update(s, drone.agl, controls, world.nightFactor);
+        sound.update(s, drone.agl, controls, world.nightFactor, placeMood(places, s.x, s.z, drone.agl, coast));
         ui.hud.used(controls);
         ui.hud.update(dt);
         if (drone.nearEdge && !wasNearEdge) ui.toast("You have reached the edge of the map. Turning back.", "", "", 5);

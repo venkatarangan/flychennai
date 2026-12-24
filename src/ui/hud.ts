@@ -1,19 +1,29 @@
 /** The in-flight display: kept small so the city stays the picture. */
-import { TIME_PRESETS, type ControlInput, type TimeId } from "../core/types.ts";
+import { SPEED_PRESETS, TIME_PRESETS, type ControlInput, type TimeId } from "../core/types.ts";
+import { CRUISE_MAX } from "../flight/Drone.ts";
 import { lonToX, latToZ } from "../core/geo.ts";
 import type { App } from "./app.ts";
-import { h, icon, iconButton, ta } from "./dom.ts";
+import { h, icon, iconButton, ta, km } from "./dom.ts";
 import { drawDot, drawDrone, drawMap, drawPath, sizeCanvas, toScreen, type View } from "./mapdraw.ts";
 
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const kmh = (v: number) => Math.round(v * 3.6);
+const PRESETS: [string, number][] = [["Stop", 0], ["Slow", SPEED_PRESETS.slow], ["Cruise", SPEED_PRESETS.cruise], ["Fast", SPEED_PRESETS.fast]];
 
 export class Hud {
   readonly el: HTMLDivElement;
   private app: App;
   private speed = h("b", {}, "0");
   private alt = h("b", {}, "0");
-  private fill = h("i", { class: "fill" });
-  private mark = h("i", { class: "mark" });
+  private set = h("output", { for: "set-speed" }, "0 km/h");
+  private slider = h("input", { type: "range", id: "set-speed", min: 0, max: kmh(CRUISE_MAX), step: 1, value: 0 });
+  private presets: HTMLButtonElement[] = [];
+  private dragging = false;
+  private near = h("div", { class: "nearest", hidden: true });
+  private nearArrow = h("span", { class: "arrow", "aria-hidden": "true" });
+  private nearText = h("span", { class: "name" });
+  private nearFar = h("span", { class: "far" });
+  private credit = h("div", { class: "osm" }, "\u00a9 OpenStreetMap contributors");
   private areaEn = h("span", { class: "en" });
   private areaTa = ta("", "ta");
   private heading = h("span", { class: "heading" });
@@ -28,11 +38,11 @@ export class Hud {
   private hintBox: HTMLDivElement;
   private hintRows = new Map<string, HTMLElement>();
   private clock = 0;
-  private points: { id: string; x: number; z: number }[];
+  private points: { id: string; en: string; rank: number; x: number; z: number }[];
 
   constructor(app: App, open: { menu(): void; map(): void }) {
     this.app = app;
-    this.points = app.landmarks.map((l) => ({ id: l.id, x: lonToX(l.lon), z: latToZ(l.lat) }));
+    this.points = app.landmarks.map((l) => ({ id: l.id, en: l.en, rank: l.rank, x: lonToX(l.lon), z: latToZ(l.lat) }));
     const act = (fn: () => void) => () => { app.click(); fn(); };
     this.timeButton = iconButton("golden", "Time of day", act(() => this.toggleTime()));
     this.timeButton.setAttribute("aria-expanded", "false");
@@ -47,27 +57,43 @@ export class Hud {
     this.turnMode(false);
     this.hintBox = h("div", { class: "hint", hidden: true });
 
+    this.slider.addEventListener("input", () => { app.setSpeed(Number(this.slider.value) / 3.6); this.speedUsed(); this.showSet(); });
+    this.slider.addEventListener("pointerdown", () => { this.dragging = true; });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) this.slider.addEventListener(type, () => { this.dragging = false; });
+    this.presets = PRESETS.map(([name, v]) => h("button", {
+      type: "button", "aria-pressed": "false", title: `${name}: ${kmh(v)} km/h`,
+      onclick: act(() => { app.setSpeed(v); this.speedUsed(); this.showSet(); }),
+    }, name));
+    const arrow = icon("arrow");
+    this.nearArrow.append(arrow);
+    this.near.append(this.nearArrow, this.nearText, this.nearFar);
+
     this.el = h("div", { class: "hud", hidden: true },
       h("div", { class: "where" },
         h("div", { class: "area" }, this.areaEn, this.areaTa),
-        h("div", { class: "compass" }, this.tape, this.heading)),
+        h("div", { class: "compass" }, this.tape, this.heading),
+        this.near),
       h("div", { class: "top-right" },
         this.timeButton,
         iconButton("camera", "Change camera", act(() => app.cycleCamera())),
         this.soundButton,
         iconButton("menu", "Pause and menu", act(open.menu))),
       this.timePanel,
-      h("div", { class: "gauges" },
-        h("div", { class: "gauge" }, h("span", {}, "Speed"), h("div", {}, this.speed, " km/h")),
-        h("div", { class: "gauge" }, h("span", {}, "Height"), h("div", {}, this.alt, " m")),
-        h("div", { class: "bar", title: "Speed, with the speed you have set" }, this.fill, this.mark)),
+      h("div", { class: "speed-panel", role: "group", "aria-label": "Speed" },
+        h("div", { class: "now" },
+          h("div", { class: "speed" }, this.speed, h("span", {}, "km/h")),
+          h("div", { class: "height" }, h("span", {}, "Height "), this.alt, h("span", {}, " m"))),
+        h("div", { class: "set" }, h("label", { for: "set-speed" }, "Set speed"), this.set),
+        this.slider,
+        h("div", { class: "presets" }, ...this.presets)),
       h("div", { class: "minimap" }, this.miniButton, this.north),
       this.hintBox,
-      h("div", { class: "osm" }, "\u00a9 OpenStreetMap contributors"));
-    this.el.addEventListener("pointerup", (e) => {
-      // So that Space brakes the drone instead of pressing the last button used.
-      if (e.pointerType === "mouse") (document.activeElement as HTMLElement | null)?.blur();
-    });
+      this.credit);
+    // So that Space brakes and the arrows steer, instead of working the last control used.
+    const letGo = () => (document.activeElement as HTMLElement | null)?.blur();
+    this.el.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" || e.target === this.slider) letGo(); });
+    // A click made with a mouse or finger has a detail count; one made with Enter or Space does not.
+    this.el.addEventListener("click", (e) => { if (e.detail > 0 && (e.target as Element).closest(".speed-panel")) letGo(); });
   }
 
   private turnMode(flip = true): void {
@@ -96,10 +122,36 @@ export class Hud {
     this.soundButton.setAttribute("aria-label", muted ? "Sound is off" : "Sound is on");
   }
 
+  private showSet(): void {
+    const target = kmh(this.app.flight().targetSpeed);
+    if (!this.dragging && this.slider.value !== String(target)) this.slider.value = String(target);
+    this.set.textContent = `${target} km/h`;
+    this.slider.setAttribute("aria-valuetext", `${target} kilometres an hour`);
+    PRESETS.forEach(([, v], i) => this.presets[i].setAttribute("aria-pressed", String(target === kmh(v))));
+  }
+
+  /** Adds the second imagery credit when the sharper picture is in use. */
+  setIsro(on: boolean): void {
+    this.credit.textContent = `\u00a9 OpenStreetMap contributors${on ? " \u00b7 ISRO-IRS" : ""}`;
+  }
+
+  private speedUsed(): void { this.done("speed"); }
+
+  private done(k: string): void {
+    const row = this.hintRows.get(k);
+    if (!row) return;
+    this.hintRows.delete(k);
+    row.classList.add("done");
+    setTimeout(() => {
+      row.remove();
+      if (!this.hintRows.size) this.hintBox.hidden = true;
+    }, 1400);
+  }
+
   showHint(touch: boolean): void {
     const rows: [string, string][] = touch
-      ? [["speed", "Push the left stick up to go faster"], ["turn", "Push the left stick sideways to turn"], ["climb", "Right stick up or down to change height"]]
-      : [["speed", "W and S set your speed"], ["turn", "A and D turn"], ["climb", "E goes up, Q goes down"]];
+      ? [["speed", "Set your speed with the slider or the left stick"], ["turn", "Push the left stick sideways to turn"], ["climb", "Right stick up or down to change height"]]
+      : [["speed", "W and S, or keys 1, 2, 3 and 0, set your speed"], ["turn", "A and D turn"], ["climb", "E goes up, Q goes down"]];
     this.hintRows = new Map(rows.map(([k, text]) => [k, h("li", {}, text)]));
     this.hintBox.replaceChildren(h("ul", {}, ...this.hintRows.values()), iconButton("close", "Hide these tips", () => { this.hintBox.hidden = true; }));
     this.hintBox.hidden = false;
@@ -107,19 +159,9 @@ export class Hud {
 
   used(input: ControlInput): void {
     if (this.hintBox.hidden) return;
-    const done = (k: string) => {
-      const row = this.hintRows.get(k);
-      if (!row) return;
-      this.hintRows.delete(k);
-      row.classList.add("done");
-      setTimeout(() => {
-        row.remove();
-        if (!this.hintRows.size) this.hintBox.hidden = true;
-      }, 1400);
-    };
-    if (Math.abs(input.throttle) > 0.2 || input.boost) done("speed");
-    if (Math.abs(input.turn) > 0.2) done("turn");
-    if (Math.abs(input.climb) > 0.2) done("climb");
+    if (Math.abs(input.throttle) > 0.2 || input.boost) this.done("speed");
+    if (Math.abs(input.turn) > 0.2) this.done("turn");
+    if (Math.abs(input.climb) > 0.2) this.done("climb");
   }
 
   update(dt: number): void {
@@ -129,10 +171,8 @@ export class Hud {
     const f = this.app.flight();
     this.speed.textContent = String(Math.round(f.speed * 3.6));
     this.alt.textContent = String(Math.max(0, Math.round(this.app.agl())));
-    // Square root, so that slow speeds still move the bar while boost fits on it.
-    const at = (v: number) => Math.min(1, Math.sqrt(Math.max(0, v) / 90)) * 100;
-    this.fill.style.width = `${at(f.speed)}%`;
-    this.mark.style.left = `${at(f.targetSpeed)}%`;
+    this.showSet();
+    this.showNearest(f.x, f.z, f.heading);
 
     const area = this.app.area(f.x, f.z);
     if (area && this.areaEn.textContent !== area.en) {
@@ -143,6 +183,26 @@ export class Hud {
     this.heading.textContent = `${DIRS[Math.round(deg / 45) % 8]} ${Math.round(deg) % 360}\u00b0`;
     this.drawTape(deg);
     this.drawMini(f.x, f.z, f.heading);
+  }
+
+  /** A quiet pointer to the closest place not yet found. */
+  private showNearest(x: number, z: number, heading: number): void {
+    let best: (typeof this.points)[number] | null = null, bd = Infinity;
+    if (this.app.pointerOn()) {
+      const found = this.app.data().discovered;
+      for (const p of this.points) {
+        if (found[p.id]) continue;
+        const d = Math.hypot(p.x - x, p.z - z);
+        if (d < bd) { bd = d; best = p; }
+      }
+    }
+    this.near.hidden = !best;
+    if (!best) return;
+    this.nearArrow.style.transform = `rotate(${Math.atan2(best.x - x, -(best.z - z)) - heading}rad)`;
+    const far = km(Math.round(bd / 10) * 10);
+    if (this.nearText.textContent !== best.en) this.nearText.textContent = best.en;
+    if (this.nearFar.textContent !== far) this.nearFar.textContent = far;
+    this.near.title = `Nearest place to find: ${best.en}, ${far}`;
   }
 
   private drawTape(deg: number): void {
@@ -183,7 +243,7 @@ export class Hud {
     const found = this.app.data().discovered;
     for (const p of this.points) {
       const [px, py] = toScreen(view, p.x, p.z);
-      if (Math.hypot(px - size / 2, py - size / 2) < size / 2) drawDot(g, px, py, 4.5, !!found[p.id]);
+      if (Math.hypot(px - size / 2, py - size / 2) < size / 2) drawDot(g, px, py, p.rank === 3 ? 3.5 : 4.5, !!found[p.id]);
     }
     g.restore();
     drawDrone(g, size / 2, size / 2, this.northUp ? heading : 0, 9);

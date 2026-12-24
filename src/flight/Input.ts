@@ -6,11 +6,13 @@
 import { clamp } from "../core/geo.ts";
 import type { ControlInput } from "../core/types.ts";
 
-export type InputAction = "camera" | "pause" | "map" | "time" | "mute" | "labels" | "save" | "help";
+export type InputAction = "camera" | "pause" | "map" | "time" | "mute" | "labels" | "save" | "help" | "speed0" | "speed1" | "speed2" | "speed3";
 
 const ACTION_KEYS: Record<string, InputAction> = {
   KeyC: "camera", Escape: "pause", KeyP: "pause", KeyM: "map", KeyT: "time",
   KeyN: "mute", KeyL: "labels", KeyK: "save", KeyH: "help",
+  Digit0: "speed0", Digit1: "speed1", Digit2: "speed2", Digit3: "speed3",
+  Numpad0: "speed0", Numpad1: "speed1", Numpad2: "speed2", Numpad3: "speed3",
 };
 const FLY_KEYS = new Set([
   "KeyW", "ArrowUp", "KeyS", "ArrowDown", "KeyA", "ArrowLeft", "KeyD", "ArrowRight",
@@ -46,6 +48,8 @@ export class Input {
         return;
       }
       if (!this.enabled || !FLY_KEYS.has(e.code)) return;
+      // A slider reached with the keyboard keeps its arrow keys; after a mouse or finger it is not focused.
+      if (slider(e.target) && e.code.startsWith("Arrow")) return;
       this.keys.add(e.code);
       e.preventDefault();
     }, { signal });
@@ -165,6 +169,8 @@ export class Input {
     this.listeners.clear();
   }
 }
+
+const slider = (t: EventTarget | null): boolean => typeof HTMLInputElement !== "undefined" && t instanceof HTMLInputElement && t.type === "range";
 
 function typing(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
