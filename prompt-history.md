@@ -53,6 +53,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 11. > While you are at it, here is the terms and conditions of ISRO data, can you confirm it is free for me to use and for us to put it in a public github repo.
    - The full Bhoonidhi licence text was pasted; it is not copied here (link in `docs/ISRO-IMAGES.md`). Answer: yes for LISS-IV, with the credit ISRO-IRS, never selling the original data, and using Bhoonidhi rather than Bhuvan.
 
+12. > keep building, we will add the ISRO data in the next version, while i get it for.
+   - Outcome: version 2 ships without ISRO images. The import tool and the game's support for sharper images stay ready for the next version.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
