@@ -162,7 +162,9 @@ function roofTint(sat: SatPixels, ox: number, oz: number, flat: number[], area: 
   if (g - Math.max(r, b) > 0.012) { level = 0; g = Math.max(r, b); }
   const lum = 0.3 * r + 0.59 * g + 0.11 * b;
   // the graded picture is warm everywhere; take out what the whole city shares and keep what differs
-  const cr = r - lum - CITY[0], cg = g - lum - CITY[1], cb = b - lum - CITY[2];
+  const cr = r - lum - CITY[0], cb = b - lum - CITY[2];
+  // real roofs are grey, blue, ochre or red, never pink: green is not allowed to be the weakest
+  const cg = Math.max(g - lum - CITY[1], Math.min(cr, cb));
   const chroma = Math.min(1.2, 0.15 / (Math.max(Math.abs(cr), Math.abs(cg), Math.abs(cb)) || 1));
   const light = Math.min(0.87, Math.max(0.53, 0.69 + (lum - 0.48) * 0.95));
   const q = (v: number, max: number) => Math.round(Math.min(1, Math.max(0, light + v * chroma)) * max);
