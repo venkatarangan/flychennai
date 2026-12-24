@@ -65,6 +65,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 15. > what do I do now
    - Screenshot of eight ISRO search results. Advice: do not add them all; search January to May 2025 and then 2024 for a clear scene ending in 102_64, with 14 February 2026 as the fallback.
 
+16. > Keep Sea breeze
+   - Outcome: Sea breeze stays the default sound, after three samples were sent.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
