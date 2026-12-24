@@ -1,13 +1,16 @@
 /**
  * Test scene for flight, landmarks and sound: flat ground and a grid of boxes.
  * Fly with the usual keys. Query options: ?night=1&lang=ta&model=<id>&cam=chase|nose|down&still=1
+ * Drone looks: ?look=mango|auto|kingfisher|camera (also a picker on screen), t=night|day.
+ * Still pictures of a look: &view=front|side|back|top|three|chase, with optional
+ * speed, climb, turn (-1..1), brake=1, secs (animation time) and dist. `window.pose({...})` re-poses.
  */
 import "@fontsource/baloo-thambi-2/700.css";
 import "@fontsource/mukta-malar/700.css";
 import * as THREE from "three";
 import { Sound } from "../audio/Sound.ts";
 import { latToZ, lonToX } from "../core/geo.ts";
-import { START_FLIGHT, type CameraMode, type HeightQuery, type LabelLanguage, type Landmark } from "../core/types.ts";
+import { DRONES, START_FLIGHT, type CameraMode, type DroneId, type FlightState, type HeightQuery, type LabelLanguage, type Landmark } from "../core/types.ts";
 import landmarks from "../landmarks/landmarks.json";
 import { LandmarkLayer } from "../landmarks/LandmarkLayer.ts";
 import { buildModel, setModelNight } from "../landmarks/models.ts";
@@ -17,7 +20,9 @@ import { DroneModel } from "./DroneModel.ts";
 import { Input } from "./Input.ts";
 
 const q = new URLSearchParams(location.search);
-const night = Number(q.get("night") ?? 0);
+const night = q.get("t") === "night" ? 1 : Number(q.get("night") ?? 0);
+const view = q.get("view");
+const look = (DRONES.find((d) => d.id === q.get("look"))?.id ?? "mango") as DroneId;
 const only = q.get("model");
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -47,9 +52,80 @@ function lightAt(x: number, z: number) {
   sun.target.position.set(x, 0, z);
 }
 
-declare global { interface Window { ready?: boolean; info?: unknown } }
+declare global { interface Window { ready?: boolean; info?: unknown; pose?: (o: Record<string, string | number>) => unknown } }
 
-if (only) {
+function picker(model: DroneModel, changed: () => void) {
+  const select = document.createElement("select");
+  select.style.cssText = "position:fixed;left:10px;top:10px;font:16px sans-serif;padding:4px";
+  select.setAttribute("aria-label", "Drone look");
+  for (const d of DRONES) select.add(new Option(d.en, d.id));
+  select.value = model.look;
+  select.onchange = () => { model.setLook(select.value as DroneId); select.blur(); changed(); };
+  document.body.appendChild(select);
+}
+
+if (view) {
+  // Still pictures of one look, posed and lit like the game.
+  const model = new DroneModel(look);
+  scene.add(model.object);
+  ground.position.y = -1.4;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -3;
+  sun.shadow.camera.right = sun.shadow.camera.top = 3;
+  sun.shadow.camera.updateProjectionMatrix();
+  // Azimuth is measured from behind the drone, clockwise seen from above; then elevation.
+  const views: Record<string, [number, number]> = {
+    front: [180, 8], side: [90, 6], back: [0, 14], top: [0, 89.5], three: [32, 30], chase: [0, 20], quarter: [145, 22],
+  };
+  let opts: Record<string, string | number> = Object.fromEntries(q);
+  window.pose = (next) => {
+    opts = { ...opts, ...next };
+    const num = (k: string, d: number) => Number(opts[k] ?? d);
+    model.setLook((opts.look ?? look) as DroneId);
+    const n = opts.t === "night" ? 1 : 0;
+    scene.background = new THREE.Color(n ? 0x0b1226 : 0x9fc8ee);
+    const hemi = scene.children.find((c) => c instanceof THREE.HemisphereLight) as THREE.HemisphereLight;
+    hemi.color.set(n ? 0x4a5a8a : 0xdcecff);
+    hemi.groundColor.set(n ? 0x1a1820 : 0x9a8f7a);
+    hemi.intensity = n ? 0.9 : 1.5;
+    sun.color.set(n ? 0x8fa4d8 : 0xfff0d8);
+    sun.intensity = n ? 0.35 : 2.2;
+    const speed = num("speed", 0), turn = num("turn", 0), braking = num("brake", 0);
+    const state: FlightState = {
+      ...START_FLIGHT, x: 0, y: 0, z: 0, heading: 0, speed, targetSpeed: speed, climb: num("climb", 0),
+      pitch: Math.min(0.38, speed * 0.0028), roll: turn * 0.5,
+    };
+    // Run the animation up to the wanted moment (braking: from a faster start).
+    const step = 1 / 60, secs = num("secs", 2);
+    for (let t = 0; t < secs; t += step) {
+      model.update(step, { ...state, speed: speed + (braking ? (secs - t) * 12 : 0) }, n);
+    }
+    model.object.position.set(0, 0, 0);
+    const name = String(opts.view ?? "back");
+    const [az, el] = views[name] ?? views.back;
+    const a = (num("az", az) * Math.PI) / 180, e = (num("el", el) * Math.PI) / 180;
+    const d = num("dist", name === "chase" ? 7.5 : 2.1);
+    camera.fov = name === "chase" ? (innerWidth < innerHeight ? 74 : 62) : 34;
+    camera.updateProjectionMatrix();
+    camera.up.set(0, 1, 0);
+    camera.position.set(Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d);
+    camera.lookAt(0, name === "chase" ? -0.2 : 0, 0);
+    lightAt(0, 0);
+    renderer.render(scene, camera);
+    // Draw calls and triangles of the drone alone (shadows and ground left out).
+    const shadows = sun.castShadow;
+    ground.visible = false;
+    sun.castShadow = false;
+    renderer.render(scene, camera);
+    const info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+    ground.visible = true;
+    sun.castShadow = shadows;
+    renderer.render(scene, camera);
+    return (window.info = info);
+  };
+  window.pose({});
+  picker(model, () => window.pose!({ look: model.look }));
+  window.ready = true;
+} else if (only) {
   // Single model viewer: ?model=id&az=30&el=25&d=120
   const model = buildModel(only)!;
   scene.add(model);
@@ -109,8 +185,9 @@ if (only) {
   if (q.has("speed")) start.targetSpeed = start.speed;
   if (q.has("h")) start.heading = (Number(q.get("h")) * Math.PI) / 180;
   const drone = new Drone(start);
-  const model = new DroneModel();
+  const model = new DroneModel(look);
   scene.add(model.object);
+  picker(model, () => {});
   const input = new Input(renderer.domElement);
   const rig = new CameraRig(camera);
   rig.mode = (q.get("cam") as CameraMode) ?? "chase";
