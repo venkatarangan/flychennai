@@ -22,7 +22,7 @@ for (const [k, list] of groups) {
     head.writeUInt32LE(at, o + 4); head.writeUInt32LE(t.data.length, o + 8);
     at += t.data.length;
   });
-  writeFileSync(`${out}/data/packs/${k}.bin`, Buffer.concat([head, ...list.map((t) => t.data)]));
+  writeFileSync(`${out}/data/packs/p${k}.bin`, Buffer.concat([head, ...list.map((t) => t.data)]));
 }
 const man = JSON.parse(readFileSync(`${out}/data/manifest.json`, "utf8"));
 writeFileSync(`${out}/data/manifest.json`, JSON.stringify({ ...man, pack: PACK }));

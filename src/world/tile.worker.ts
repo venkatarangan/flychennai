@@ -50,7 +50,7 @@ let pack = 0;
 const packs = new Map<string, Promise<ArrayBuffer>>();
 async function fromPack(key: string) {
   const [ix, iz] = key.split("_").map(Number);
-  const name = `packs/${Math.floor(ix / pack)}_${Math.floor(iz / pack)}.bin`;
+  const name = `packs/p${Math.floor(ix / pack)}_${Math.floor(iz / pack)}.bin`;
   let p = packs.get(name);
   if (p) packs.delete(name);
   else { p = get(name); p.catch(() => packs.delete(name)); }
