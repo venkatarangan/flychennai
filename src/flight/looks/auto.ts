@@ -5,7 +5,7 @@ import { GREEN, Machine, Parts, RED, aim, ball, loft, rod, smooth, type Look, ty
 const YELLOW = 0xffc400, DEEP = 0xe5a800, CANVAS = 0x2c2e36, SEAM = 0x565964, DARK = 0x2b2f36;
 const TYRE = 0x17181b, CHROME = 0xd5dbe2, SEAT = 0x8c2f24, STRIPE = 0x14864a, GLASS = 0x5c86a8;
 
-const MOTORS: Vec3[] = [[-0.395, 0.075, -0.33], [0.395, 0.075, -0.33], [-0.395, 0.075, 0.33], [0.395, 0.075, 0.33]];
+const MOTORS: Vec3[] = [[-0.305, 0.03, -0.27], [0.305, 0.03, -0.27], [-0.305, 0.03, 0.285], [0.305, 0.03, 0.285]];
 
 /** A thin rounded panel facing along z, centred on (x, y, z). */
 function panel(x: number, y: number, z: number, w: number, h: number, depth: number, colour: number, n = 6) {
@@ -149,19 +149,19 @@ function airframe(): THREE.BufferGeometry {
   }
   for (const side of [-1, 1]) p.list.push(panel(side * 0.122, -0.028, 0.321, 0.038, 0.056, 0.012, DARK, 4));
 
-  // Short dark arms and motors.
+  // Short dark arms and small motors, so the auto itself is what you see.
   for (const [x, y, z] of MOTORS) {
     const side = Math.sign(x);
     const root: Vec3 = [side * 0.155, -0.065, z < 0 ? -0.2 : 0.225];
-    const tip: Vec3 = [x, y - 0.075, z];
+    const tip: Vec3 = [x, y - 0.054, z];
     const len = Math.hypot(tip[0] - root[0], tip[1] - root[1], tip[2] - root[2]);
     p.list.push(aim(loft([
-      { z: 0, w: 0.028, h: 0.022, n: 3 },
-      { z: len, w: 0.021, h: 0.017, n: 3 },
+      { z: 0, w: 0.021, h: 0.017, n: 3 },
+      { z: len, w: 0.015, h: 0.012, n: 3 },
     ], DARK, 16), root, tip));
-    p.add(new THREE.CylinderGeometry(0.042, 0.03, 0.04, 16).translate(x, y - 0.072, z), DARK);
-    p.add(new THREE.CylinderGeometry(0.038, 0.042, 0.052, 16).translate(x, y - 0.028, z), DARK);
-    p.add(new THREE.CylinderGeometry(0.014, 0.03, 0.02, 12).translate(x, y + 0.006, z), YELLOW);
+    p.add(new THREE.CylinderGeometry(0.028, 0.02, 0.028, 16).translate(x, y - 0.051, z), DARK);
+    p.add(new THREE.CylinderGeometry(0.025, 0.028, 0.036, 16).translate(x, y - 0.019, z), DARK);
+    p.add(new THREE.CylinderGeometry(0.009, 0.02, 0.014, 12).translate(x, y + 0.005, z), YELLOW);
   }
   return p.merge();
 }
@@ -171,8 +171,8 @@ export function auto(): Look {
   const halos: [Vec3, number][] = [];
   for (const [x, y, z] of MOTORS) {
     const colour = x < 0 ? RED : GREEN;
-    const at: Vec3 = [x + Math.sign(x) * 0.028, y - 0.092, z + (z < 0 ? -0.022 : 0.022)];
-    lamps.add(ball(at, 0.022, 10, 8), colour);
+    const at: Vec3 = [x + Math.sign(x) * 0.018, y - 0.065, z + (z < 0 ? -0.014 : 0.014)];
+    lamps.add(ball(at, 0.015, 10, 8), colour);
     halos.push([at, colour]);
   }
   lamps.add(ball([0, -0.012, -0.362], 0.034, 16, 10).scale(1, 1, 1), 0xfff3c8);
@@ -186,12 +186,15 @@ export function auto(): Look {
     lamps.add(ball([side * 0.135, 0.238, -0.19], 0.012, 8, 6), 0xffa31a);
   }
   lamps.add(ball([0, 0.182, 0.02], 0.018, 10, 8), 0xffe2a8);
-  return new Machine({
+  const look = new Machine({
     body: airframe(),
-    rotors: MOTORS.map(([x, y, z]): Vec3 => [x, y + 0.022, z]),
-    discSize: 0.33,
+    rotors: MOTORS.map(([x, y, z]): Vec3 => [x, y + 0.016, z]),
+    discSize: 0.225,
     lamps,
     halos,
     glow: { at: [0, -0.02, -0.41], size: 0.8 },
   });
+  // Small rotors leave room for a bigger auto within the usual width of about 1.1 m.
+  look.group.scale.setScalar(1.35);
+  return look;
 }

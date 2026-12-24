@@ -56,6 +56,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 12. > keep building, we will add the ISRO data in the next version, while i get it for.
    - Outcome: version 2 ships without ISRO images. The import tool and the game's support for sharper images stay ready for the next version.
 
+13. > make the auto as the default drone that gets loaded. reduce the rotors a bit so that the auto looks more cool.
+   - Outcome: auto is the default. Its rotors, motors and arms are about a third smaller and closer in, and the auto itself is about a third larger.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

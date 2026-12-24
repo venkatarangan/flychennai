@@ -3,7 +3,7 @@
 Version 1 (`docs/DESIGN.md`) still holds except where this file differs. No new runtime dependencies, no runtime requests to other sites, no audio or model files.
 
 ## Shared contract (`src/core/types.ts`)
-- `DroneId = mango | auto | kingfisher | camera`, listed in `DRONES`. `Settings.drone`, default `mango`.
+- `DroneId = mango | auto | kingfisher | camera`, listed in `DRONES`. `Settings.drone`, default `auto`.
 - `SoundId = breeze | hum | raga`, listed in `SOUNDS`. `Settings.sound`, default `breeze`.
 - `SPEED_PRESETS` slow 8, cruise 20, fast 40 m/s.
 - `Landmark.cat: CategoryId` and `Landmark.rank: 1|2|3` (1 = famous city-wide, 3 = local).

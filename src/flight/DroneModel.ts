@@ -17,7 +17,7 @@ export class DroneModel {
   private current: Look;
   private time = 0;
 
-  constructor(look: DroneId = "mango") {
+  constructor(look: DroneId = "auto") {
     this.object.rotation.order = "YXZ";
     this.id = look;
     this.current = this.build(look);

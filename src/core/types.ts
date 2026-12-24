@@ -9,8 +9,8 @@ export type SoundId = "breeze" | "hum" | "raga";
 export type CategoryId = "monument" | "temple" | "church" | "mosque" | "station" | "water" | "park" | "learning" | "culture" | "market" | "civic" | "bridge" | "industry";
 
 export const DRONES: { id: DroneId; en: string; ta: string; note: string }[] = [
-  { id: "mango", en: "Mango", ta: "மாம்பழம்", note: "The original mango in glasses." },
   { id: "auto", en: "Auto", ta: "ஆட்டோ", note: "A yellow and black auto-rickshaw that flies." },
+  { id: "mango", en: "Mango", ta: "மாம்பழம்", note: "The original mango in glasses." },
   { id: "kingfisher", en: "Kingfisher", ta: "மீன்கொத்தி", note: "A blue bird with beating wings." },
   { id: "camera", en: "Camera drone", ta: "கேமரா ட்ரோன்", note: "Slim and white, with a steady camera." },
 ];
@@ -121,7 +121,7 @@ export interface SaveFile {
 export const DEFAULT_SETTINGS: Settings = {
   time: "golden", quality: "auto", camera: "chase", labels: "both",
   showLabels: true, muted: false, volume: 0.6, invertClimb: false,
-  drone: "mango", sound: "breeze",
+  drone: "auto", sound: "breeze",
 };
 
 /** Over the shoreline at Marina Beach, looking down the coast towards the lighthouse. */
