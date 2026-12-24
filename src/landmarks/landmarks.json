@@ -107,6 +107,10 @@
   "heading": 0,
   "suppress": [
    [
+    80.27843,
+    13.06275
+   ],
+   [
     80.27921,
     13.06287
    ]
@@ -181,6 +185,10 @@
    [
     80.27158,
     13.08189
+   ],
+   [
+    80.27167,
+    13.08225
    ]
   ]
  },
@@ -229,6 +237,14 @@
    [
     80.26609,
     13.0642
+   ],
+   [
+    80.26635,
+    13.06411
+   ],
+   [
+    80.26638,
+    13.06416
    ]
   ]
  },
@@ -252,7 +268,25 @@
   "r": 130,
   "blurb": "An 8th-century Vaishnavite temple in Triplicane.",
   "model": "gopuram-colour",
-  "heading": 90
+  "heading": 90,
+  "suppress": [
+   [
+    80.27696,
+    13.05384
+   ],
+   [
+    80.2768,
+    13.05385
+   ],
+   [
+    80.2769,
+    13.05399
+   ],
+   [
+    80.27636,
+    13.05392
+   ]
+  ]
  },
  {
   "id": "kapaleeshwarar",
@@ -264,7 +298,25 @@
   "r": 150,
   "blurb": "Mylapore’s Shiva temple, with its painted gopuram and tank.",
   "model": "gopuram-colour",
-  "heading": 90
+  "heading": 90,
+  "suppress": [
+   [
+    80.27023,
+    13.03354
+   ],
+   [
+    80.27001,
+    13.03398
+   ],
+   [
+    80.27006,
+    13.03365
+   ],
+   [
+    80.26989,
+    13.03365
+   ]
+  ]
  },
  {
   "id": "santhome",
@@ -326,7 +378,25 @@
   "r": 140,
   "blurb": "A much-loved Murugan temple in the old film quarter.",
   "model": "gopuram-colour",
-  "heading": 90
+  "heading": 90,
+  "suppress": [
+   [
+    80.2137,
+    13.05286
+   ],
+   [
+    80.21362,
+    13.053
+   ],
+   [
+    80.2137,
+    13.053
+   ],
+   [
+    80.21364,
+    13.05314
+   ]
+  ]
  },
  {
   "id": "cmbt",
@@ -476,7 +546,29 @@
   "r": 140,
   "blurb": "Thiruvanmiyur’s ancient Shiva temple.",
   "model": "gopuram-colour",
-  "heading": 90
+  "heading": 90,
+  "suppress": [
+   [
+    80.26033,
+    12.98482
+   ],
+   [
+    80.2606,
+    12.98486
+   ],
+   [
+    80.2603,
+    12.98506
+   ],
+   [
+    80.26019,
+    12.98485
+   ],
+   [
+    80.25994,
+    12.98487
+   ]
+  ]
  },
  {
   "id": "kasimedu",

@@ -1,4 +1,4 @@
-/** A small mango-shaped quadcopter, about 1.1 m across. Faces -Z. Four draw calls. */
+/** A small mango-shaped quadcopter, about 1.1 m across. Faces -Z. Four draw calls by day, five at night. */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { FlightState } from "../core/types.ts";
@@ -151,6 +151,8 @@ export class DroneModel {
   object = new THREE.Group();
   private rotors: THREE.InstancedMesh;
   private lamps: THREE.MeshBasicMaterial;
+  private body: THREE.MeshLambertMaterial;
+  private halos: THREE.Points;
   private glow: THREE.Sprite;
   private spin = 0;
   private time = 0;
@@ -158,11 +160,15 @@ export class DroneModel {
 
   constructor() {
     this.object.rotation.order = "YXZ";
-    const body = new THREE.Mesh(
-      airframe(),
-      // A touch of self light keeps the colours readable in shade and at night.
-      new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x141008 }),
-    );
+    // A touch of self light keeps the colours readable in shade and at night.
+    this.body = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.06 });
+    this.body.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;",
+      );
+    };
+    const body = new THREE.Mesh(airframe(), this.body);
     body.castShadow = true;
     this.object.add(body);
 
@@ -177,7 +183,7 @@ export class DroneModel {
     this.object.add(this.rotors);
 
     const lamps: THREE.BufferGeometry[] = [];
-    const lamp = (x: number, y: number, z: number, color: number, r = 0.028) => {
+    const lamp = (x: number, y: number, z: number, color: number, r = 0.032) => {
       const g = new THREE.SphereGeometry(r, 8, 6);
       g.translate(x, y, z);
       lamps.push(paint(g, color));
@@ -191,6 +197,17 @@ export class DroneModel {
     lamp(0, -0.11, -0.2, 0xfff0c0, 0.035);
     this.lamps = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     this.object.add(new THREE.Mesh(mergeGeometries(lamps), this.lamps));
+
+    const halo = new THREE.BufferGeometry();
+    halo.setAttribute("position", new THREE.Float32BufferAttribute(
+      [-0.37, -0.02, -0.37, -0.37, -0.02, 0.37, 0.37, -0.02, -0.37, 0.37, -0.02, 0.37], 3));
+    halo.setAttribute("color", new THREE.Float32BufferAttribute([1, 0.05, 0.02, 1, 0.05, 0.02, 0.05, 1, 0.2, 0.05, 1, 0.2], 3));
+    this.halos = new THREE.Points(halo, new THREE.PointsMaterial({
+      map: glowTexture(), size: 0.42, vertexColors: true, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, opacity: 0,
+    }));
+    this.halos.visible = false;
+    this.object.add(this.halos);
 
     this.glow = new THREE.Sprite(new THREE.SpriteMaterial({
       map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0,
@@ -221,7 +238,9 @@ export class DroneModel {
     this.object.position.set(state.x, state.y + bob, state.z);
     this.object.rotation.set(-state.pitch, -state.heading, -state.roll);
     this.lamps.color.setScalar(0.75 + 0.25 * night);
-    this.glow.visible = night > 0.05;
+    this.body.emissiveIntensity = 0.06 + 0.22 * night;
+    this.halos.visible = this.glow.visible = night > 0.05;
+    (this.halos.material as THREE.PointsMaterial).opacity = night;
     this.glow.material.opacity = night * 0.85;
   }
 }
