@@ -83,6 +83,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 21. > whats the dns entry I should do in cloudflare, should i enable or disable proxy.
    - Answer: a CNAME record from `flychennai` to the account's github.io address, proxy off (DNS only), added after the domain is entered in GitHub Pages. Steps are in the README.
 
+22. > once everything is ready, you can publish it. ensure there are no pii of mine anywhere in github entirely in this repo.
+   - Checked: all files and their history, commit authors, commit messages, images, release text, and the text files in the ISRO zips. Only the first commit, made on GitHub, carries a personal name; asked whether to remove it.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
