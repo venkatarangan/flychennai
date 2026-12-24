@@ -35,6 +35,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 5. > set up the github repository early
    - Outcome: a private GitHub repository was created and work is pushed to its `main` branch.
 
+6. > Approve FlyChennai
+   - Outcome: version 1.0.0 was approved after a private preview. Next: copy the files to the local machine and switch on GitHub Pages.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
