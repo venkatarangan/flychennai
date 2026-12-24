@@ -40,6 +40,17 @@ The zip can be deleted from GitHub once the game images are made. Only the finis
 
 ## Credit and terms
 
-ISRO's terms allow free data of 5 metres and coarser to be published and combined with other data, with the credit **ISRO-IRS**. The original data must not be sold. The game shows the credit once these images are in use.
+Checked against the Bhoonidhi end user licence agreement as supplied on 24 December 2026 (https://bhoonidhi.nrsc.gov.in/bhoonidhi/htmls/TnC.html). This is a plain reading, not legal advice.
+
+| The terms say | What we do |
+|---|---|
+| Data of 5 metres and coarser is free and open to registered users | Use LISS-IV (5.8 m) only. Nothing finer than 5 m |
+| It may be published, reproduced, distributed and combined with other data, worldwide and royalty-free | Keep the finished game images in the repository, public or private |
+| Credit must read ISRO-IRS | Show it in the game, the About page and the README |
+| The original data must not be redistributed commercially or commercialised in its original form | Never sell it. Delete the original zip from GitHub once the game images are made |
+| ISRO may change the terms, and gives no warranty | Keep this dated note |
+
+- Download from **Bhoonidhi**, not from Bhuvan. Bhuvan is another ISRO site and its terms do not allow redistribution.
+- Any open-source licence added to this repository covers the code only. The ISRO images stay under ISRO's terms, so say so beside the licence.
 
 LISS-IV records green, red and near-infrared, but not blue. The game takes its fine detail from LISS-IV and its natural colour from Sentinel-2.

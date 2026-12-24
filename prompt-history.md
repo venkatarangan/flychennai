@@ -50,6 +50,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 10. > when you need them, use the attached images as the project logo and social media preview image. use the byline here as the project byline and for writing an about page, readme and other docs.
    - Two images attached, kept in `docs/brand/`. Byline: "A free drone flight simulator".
 
+11. > While you are at it, here is the terms and conditions of ISRO data, can you confirm it is free for me to use and for us to put it in a public github repo.
+   - The full Bhoonidhi licence text was pasted; it is not copied here (link in `docs/ISRO-IMAGES.md`). Answer: yes for LISS-IV, with the credit ISRO-IRS, never selling the original data, and using Bhoonidhi rather than Bhuvan.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
