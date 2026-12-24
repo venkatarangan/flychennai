@@ -27,6 +27,7 @@ const MAX_INFLIGHT = 2;
 
 interface Manifest {
   tiles: string[];
+  /** Set when tiles are bundled by tools/pack-tiles.mjs. */ pack?: number;
   sat?: { core?: SatInfo; wide?: SatInfo };
 }
 
@@ -149,7 +150,7 @@ export class World implements HeightQuery {
         if (e.data.type !== "ready") return;
         this.onReady(e.data, wide).then(resolve, reject);
       };
-      this.send({ type: "init", dataBase: this.dataBase, satCore: this.satCore, satWide: wide });
+      this.send({ type: "init", dataBase: this.dataBase, satCore: this.satCore, satWide: wide, pack: man.pack ?? 0 });
     });
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.onMessage(e.data);
 

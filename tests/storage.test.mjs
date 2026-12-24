@@ -171,6 +171,16 @@ test("trip recorder: starts on movement, ignores jumps, drops short trips", () =
   assert.ok(t && Math.abs(t.distanceM - 400) < 10, String(t && t.distanceM));
   assert.equal(S.pathSegments(t.path).length, 2);
   assert.ok(t.path.every(Number.isInteger));
+  const hop = new TripRecorder();
+  const h = { ...flight, x: 0, speed: 20 };
+  for (let i = 0; i < 100; i++) { h.x += 2; hop.update(h, 0.1); }
+  hop.jump(h);
+  h.x = 9000; h.speed = 0;
+  hop.update(h, 0.1);
+  hop.update(h, 0.1);
+  const hopped = hop.finish();
+  assert.equal(S.pathSegments(hopped.path).length, 1);
+  assert.ok(hopped.path.at(-3) < 300);
   const short = new TripRecorder();
   const q = { ...flight, x: 0, speed: 20 };
   for (let i = 0; i < 20; i++) { q.x += 2; short.update(q, 0.1); }

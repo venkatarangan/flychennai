@@ -1,0 +1,498 @@
+import "@fontsource/mukta-malar/latin-400.css";
+import "@fontsource/mukta-malar/latin-600.css";
+import "@fontsource/mukta-malar/latin-700.css";
+import "@fontsource/mukta-malar/tamil-700.css";
+import "@fontsource/mukta-malar/tamil-400.css";
+import "@fontsource/mukta-malar/tamil-600.css";
+import "@fontsource/baloo-thambi-2/latin-700.css";
+import "@fontsource/baloo-thambi-2/tamil-700.css";
+import "./styles.css";
+
+import * as THREE from "three";
+import { clamp, lonToX, latToZ, WORLD_RADIUS } from "./core/geo.ts";
+import {
+  START_FLIGHT, TIME_PRESETS,
+  type AreaName, type CameraMode, type FlightState, type HeightQuery, type Landmark, type QualityId, type SaveFile, type SavePoint, type SessionState, type Settings, type TimeId, type Trip,
+} from "./core/types.ts";
+import landmarkData from "./landmarks/landmarks.json";
+import { LandmarkLayer } from "./landmarks/LandmarkLayer.ts";
+import { World } from "./world/World.ts";
+import { Drone } from "./flight/Drone.ts";
+import { DroneModel } from "./flight/DroneModel.ts";
+import { Input } from "./flight/Input.ts";
+import { CameraRig } from "./flight/CameraRig.ts";
+import { Sound } from "./audio/Sound.ts";
+import { SaveStore, cleanSettings, exportSave, mergeSaves, parseImport, pathSegments, LIMITS, type StorageLike } from "./storage/save.ts";
+import { TripRecorder, newId } from "./storage/trip.ts";
+import type { App, MapInfo } from "./ui/app.ts";
+import { UI } from "./ui/ui.ts";
+
+type Level = Exclude<QualityId, "auto">;
+const LEVELS: Level[] = ["low", "medium", "high"];
+const CAMERAS: CameraMode[] = ["chase", "nose", "down"];
+const CAMERA_NAMES: Record<CameraMode, string> = { chase: "Following the drone", nose: "From the drone", down: "Looking straight down" };
+
+const root = document.getElementById("ui")!;
+const canvas = document.getElementById("view") as HTMLCanvasElement;
+
+function localStore(): StorageLike | null {
+  try {
+    const s = window.localStorage;
+    s.getItem("flychennai:v1");
+    return s;
+  } catch { return null; }
+}
+
+function cannotRun(text: string): void {
+  const box = document.createElement("div");
+  box.className = "notice";
+  box.setAttribute("role", "alert");
+  const p = document.createElement("p");
+  p.textContent = text;
+  box.append(p);
+  root.append(box);
+}
+
+function boot(): void {
+  if (!document.createElement("canvas").getContext("webgl2")) {
+    cannotRun("FlyChennai needs WebGL 2, which this browser or device does not offer. Try a recent Chrome, Edge, Firefox or Safari, with hardware acceleration switched on.");
+    return;
+  }
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  } catch {
+    cannotRun("The 3D graphics could not start. Close other tabs and reload the page.");
+    return;
+  }
+  void run(renderer);
+}
+
+async function run(renderer: THREE.WebGLRenderer): Promise<void> {
+  const landmarks = landmarkData as unknown as Landmark[];
+  const known = new Set(landmarks.map((l) => l.id));
+  const places = landmarks.map((l) => ({ l, x: lonToX(l.lon), z: latToZ(l.lat) }));
+  const store = new SaveStore(localStore(), known);
+  const loaded = store.load();
+  let data: SaveFile = loaded.data;
+
+  const dataBase = new URL("data/", document.baseURI).href;
+  const json = async <T>(file: string): Promise<T> => {
+    const r = await fetch(dataBase + file);
+    if (!r.ok) throw new Error(`${file}: ${r.status}`);
+    return (await r.json()) as T;
+  };
+  const areas = await json<AreaName[]>("areas.json").catch(() => [] as AreaName[]);
+  let map: MapInfo | null = null;
+  void json<{ map: { file: string; x0: number; z0: number; size: number } }>("manifest.json").then((m) => {
+    const image = new Image();
+    image.src = dataBase + m.map.file;
+    map = { image, x0: m.map.x0, z0: m.map.z0, size: m.map.size };
+  }).catch(() => { /* the minimap stays plain */ });
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 30000);
+  const world = new World(scene, renderer, dataBase);
+  const drone = new Drone({ ...START_FLIGHT });
+  const model = new DroneModel();
+  scene.add(model.object);
+  model.object.visible = false;
+  const rig = new CameraRig(camera);
+  const input = new Input(canvas);
+  const sound = new Sound();
+  const marks = new LandmarkLayer(scene, landmarks, areas);
+  const recorder = new TripRecorder();
+  /** The city and the landmark models together, so the drone clears both. */
+  const heights: HeightQuery = {
+    groundHeight: (x, z) => world.groundHeight(x, z),
+    obstacleHeight: (x, z) => Math.max(world.obstacleHeight(x, z), marks.obstacleHeight(x, z, world)),
+  };
+  for (const id of Object.keys(data.discovered)) marks.discovered.add(id);
+
+  let flying = false;
+  let ready = false;
+  let lost = false;
+  let timeChanged = 0;
+  let wasNearEdge = false;
+  let writeWarned = false;
+  let saveTimer = 0;
+  let shownTime: TimeId | null = null;
+
+  // --- Picture quality ---
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  const smallMemory = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 3;
+  let autoLevel: Level = coarse || smallMemory ? "low" : "medium";
+  let ceiling = LEVELS.length - 1;
+  let shownLevel: Level | null = null;
+  let sum = 0, frames = 0, slow = 0, quick = 0;
+
+  const resize = () => {
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, world.qualityProfile.pixelRatio));
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / Math.max(1, innerHeight);
+    camera.updateProjectionMatrix();
+  };
+  const applyQuality = () => {
+    const level = data.settings.quality === "auto" ? autoLevel : data.settings.quality;
+    if (level === shownLevel) return;
+    shownLevel = level;
+    world.setQuality(level);
+    resize();
+  };
+  /** Averages frame time over about three seconds and steps with a margin, so it does not flap. */
+  const measure = (seconds: number) => {
+    if (data.settings.quality !== "auto" || world.pendingNear) { sum = frames = 0; return; }
+    sum += seconds;
+    frames++;
+    if (sum < 3) return;
+    const ms = (sum / frames) * 1000;
+    sum = frames = 0;
+    slow = ms > 28 ? slow + 1 : 0;
+    quick = ms < 17.8 ? quick + 1 : 0;
+    const at = LEVELS.indexOf(autoLevel);
+    if (slow >= 2 && at > 0) {
+      ceiling = at - 1;
+      autoLevel = LEVELS[at - 1];
+      slow = quick = 0;
+    } else if (quick >= 4 && at < ceiling) {
+      autoLevel = LEVELS[at + 1];
+      slow = quick = 0;
+    }
+    applyQuality();
+  };
+
+  const applySettings = () => {
+    const s = data.settings;
+    if (s.time !== shownTime) {
+      world.setTime(s.time, shownTime === null);
+      shownTime = s.time;
+      timeChanged = performance.now();
+    }
+    applyQuality();
+    rig.mode = s.camera;
+    marks.setLanguage(s.labels);
+    marks.setVisible(flying && s.showLabels);
+    sound.setMuted(s.muted);
+    sound.setVolume(s.volume);
+    input.invertClimb = s.invertClimb;
+    ui.hud.setTime(s.time);
+    ui.hud.setMuted(s.muted);
+  };
+
+  // --- Saving ---
+  const session = (): SessionState => ({
+    savedAt: new Date().toISOString(), flight: { ...drone.state }, time: data.settings.time,
+    camera: data.settings.camera, trip: recorder.snapshot(),
+  });
+  const write = (next: SaveFile): string => {
+    const r = store.write(next);
+    if (!r.ok) {
+      if (!writeWarned) ui.toast("Could not save", r.error, "", 8);
+      writeWarned = true;
+      return r.error;
+    }
+    writeWarned = false;
+    data = r.data;
+    if (r.trimmed) ui.toast("Storage is nearly full", "The paths of your oldest trips were dropped.", "", 6);
+    return "";
+  };
+  const persist = () => {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    if (flying) data.session = session();
+    write(data);
+  };
+  const persistSoon = () => { if (!saveTimer) saveTimer = window.setTimeout(persist, 400); };
+
+  const addTrip = (trip: Trip | null) => {
+    if (!trip) return;
+    data.trips = [trip, ...data.trips.filter((t) => t.id !== trip.id)]
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, LIMITS.trips);
+  };
+  /** Ends whatever trip is open, whether it is being flown or waiting to be continued. */
+  const closeTrip = () => {
+    if (flying) addTrip(recorder.finish());
+    else if (data.session?.trip) {
+      const old = new TripRecorder();
+      old.restore(data.session.trip);
+      addTrip(old.finish());
+      data.session = { ...data.session, trip: null };
+    }
+  };
+
+  // --- Flying ---
+  const place = (flight: FlightState) => {
+    drone.set(flight);
+    rig.snap(drone.state);
+    wasNearEdge = drone.nearEdge;
+  };
+  const takeOff = (flight: FlightState, trip: Trip | null) => {
+    const firstFlight = !flying && !data.session && !data.trips.length;
+    place(flight);
+    recorder.restore(trip);
+    const wasFlying = flying;
+    flying = true;
+    sound.start();
+    ui.showFlight();
+    applySettings();
+    syncModal(false);
+    if (!wasFlying && firstFlight) ui.hud.showHint(ui.isTouch);
+    persist();
+  };
+  const newFlight = (flight: FlightState) => {
+    closeTrip();
+    takeOff(flight, null);
+  };
+
+  const area = (x: number, z: number) => marks.nearestArea(x, z) ?? null;
+  const placeName = (x: number, z: number) => {
+    let best = "", bestD = 400;
+    for (const p of places) {
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < bestD) { bestD = d; best = p.l.en; }
+    }
+    return best || area(x, z)?.en || "Chennai";
+  };
+  const still = (x: number, y: number, z: number, heading: number): FlightState =>
+    ({ x, y, z, heading, speed: 0, targetSpeed: 0, climb: 0, pitch: 0, roll: 0 });
+
+  const app: App = {
+    landmarks,
+    get map() { return map; },
+    data: () => data,
+    flight: () => drone.state,
+    agl: () => drone.agl,
+    flying: () => flying,
+    trail: () => (flying ? recorder.path : data.session?.trip?.path ?? []),
+    tripDistance: () => recorder.distanceM,
+    area,
+    placeName,
+    click: () => { sound.start(); sound.click(); },
+
+    startMarina: () => newFlight({ ...START_FLIGHT }),
+    continueFlight: () => {
+      const s = data.session;
+      if (!s) return;
+      data.settings.time = s.time;
+      data.settings.camera = s.camera;
+      takeOff({ ...s.flight, speed: 0, targetSpeed: 0, climb: 0, pitch: 0, roll: 0 }, s.trip);
+    },
+    jumpTo: (l) => {
+      const lx = lonToX(l.lon), lz = latToZ(l.lat), from = drone.state;
+      // Come at the place from the side the drone is on, or from the west if it is already there.
+      let dx = from.x - lx, dz = from.z - lz;
+      const len = Math.hypot(dx, dz);
+      if (len < 50) { dx = -1; dz = 0; } else { dx /= len; dz /= len; }
+      let x = lx + dx * 350, z = lz + dz * 350;
+      if (Math.hypot(x, z) > WORLD_RADIUS - 600) { x = lx - dx * 350; z = lz - dz * 350; }
+      const y = Math.max(l.h + 70, world.groundHeight(x, z) + 90, heights.obstacleHeight(x, z) + 30);
+      recorder.jump(from);
+      place(still(x, clamp(y, 3, 600), z, Math.atan2(lx - x, -(lz - z))));
+      persist();
+      ui.toast(l.en, "", l.ta);
+    },
+    endTrip: () => { addTrip(recorder.finish()); persist(); },
+
+    updateSettings: (patch: Partial<Settings>) => {
+      data.settings = cleanSettings({ ...data.settings, ...patch });
+      applySettings();
+      persistSoon();
+    },
+    setTime: (id) => app.updateSettings({ time: id }),
+    cycleCamera: () => {
+      const next = CAMERAS[(CAMERAS.indexOf(data.settings.camera) + 1) % CAMERAS.length];
+      app.updateSettings({ camera: next });
+      ui.toast(CAMERA_NAMES[next], "", "", 1.6);
+    },
+    toggleMute: () => { app.updateSettings({ muted: !data.settings.muted }); sound.start(); },
+
+    createSave: (name) => {
+      const point: SavePoint = { ...session(), id: newId(), name: name.trim().slice(0, LIMITS.name) || placeName(drone.state.x, drone.state.z) };
+      data.saves = [point, ...data.saves].slice(0, LIMITS.saves);
+      persist();
+      if (!writeWarned) ui.toast("Saved", point.name);
+    },
+    loadSave: (id) => {
+      const s = data.saves.find((x) => x.id === id);
+      if (!s) return;
+      closeTrip();
+      // A trip that has already been kept is not flown a second time under the same record.
+      const trip = s.trip && !data.trips.some((t) => t.id === s.trip!.id) ? s.trip : null;
+      data.settings.time = s.time;
+      data.settings.camera = s.camera;
+      takeOff({ ...s.flight, speed: 0, targetSpeed: 0, climb: 0, pitch: 0, roll: 0 }, trip);
+    },
+    renameSave: (id, name) => {
+      data.saves = data.saves.map((s) => (s.id === id && name.trim() ? { ...s, name: name.trim().slice(0, LIMITS.name) } : s));
+      persist();
+    },
+    deleteSave: (id) => { data.saves = data.saves.filter((s) => s.id !== id); persist(); },
+    renameTrip: (id, name) => {
+      data.trips = data.trips.map((t) => (t.id === id ? { ...t, name: name.trim().slice(0, LIMITS.name) } : t));
+      persist();
+    },
+    deleteTrip: (id) => { data.trips = data.trips.filter((t) => t.id !== id); persist(); },
+    flyTripStart: (id) => {
+      const trip = data.trips.find((t) => t.id === id);
+      const s = trip && pathSegments(trip.path)[0];
+      if (!s) { ui.toast("This trip has no path left to start from"); return; }
+      const heading = s.length > 3 ? Math.atan2(s[3] - s[0], -(s[4] - s[1])) : START_FLIGHT.heading;
+      newFlight(still(s[0], Math.max(s[2], 10), s[1], heading));
+    },
+
+    exportText: () => {
+      if (flying) data.session = session();
+      return JSON.stringify(exportSave(data));
+    },
+    readImport: (text) => parseImport(text, known),
+    applyImport: (incoming, mode) => {
+      if (flying) data.session = session();
+      const error = write(mergeSaves(data, incoming, mode));
+      if (error) return error;
+      marks.discovered.clear();
+      for (const id of Object.keys(data.discovered)) marks.discovered.add(id);
+      applySettings();
+      return "";
+    },
+  };
+
+  /** Full-screen dialogs pause the flight. */
+  const syncModal = (open: boolean) => {
+    input.enabled = flying && !open;
+    if (open || document.hidden) sound.suspend(); else sound.resume();
+  };
+  const ui = new UI(root, app, syncModal);
+  ui.touch.connect(input);
+  input.enabled = false;
+
+  marks.onDiscover = (l) => {
+    if (data.discovered[l.id]) return;
+    data.discovered[l.id] = new Date().toISOString();
+    sound.chime();
+    const n = Object.keys(data.discovered).length;
+    ui.toast(l.en, `${l.blurb} ${n} of ${landmarks.length} discovered.`, l.ta, 7);
+    persistSoon();
+  };
+
+  const playing = () => flying && !ui.dialogs.isOpen;
+  input.on("camera", () => { if (playing()) app.cycleCamera(); });
+  input.on("pause", () => {
+    if (ui.dialogs.isOpen) ui.dialogs.pop();
+    else if (ui.hud.timeOpen) ui.hud.toggleTime(false);
+    else if (flying) ui.openMenu();
+  });
+  input.on("map", () => { if (playing()) ui.openMap(); });
+  input.on("help", () => { if (playing()) ui.openHelp(); });
+  input.on("mute", () => { if (playing()) app.toggleMute(); });
+  input.on("save", () => { if (playing()) app.createSave(placeName(drone.state.x, drone.state.z)); });
+  input.on("labels", () => {
+    if (!playing()) return;
+    app.updateSettings({ showLabels: !data.settings.showLabels });
+    ui.toast(data.settings.showLabels ? "Place names shown" : "Place names hidden", "", "", 1.6);
+  });
+  input.on("time", () => {
+    if (!playing()) return;
+    const next = TIME_PRESETS[(TIME_PRESETS.findIndex((t) => t.id === data.settings.time) + 1) % TIME_PRESETS.length];
+    app.setTime(next.id);
+    ui.toast(next.en, "", next.ta, 1.8);
+  });
+
+  applySettings();
+  resize();
+  addEventListener("resize", resize);
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    lost = true;
+    if (flying) persist();
+    ui.alert("The graphics stopped. Your flight is saved. Reload the page, then choose Continue.");
+  });
+  // Not every picture the graphics card held can be rebuilt in place, so start clean from the saved flight.
+  canvas.addEventListener("webglcontextrestored", () => ui.alert("The graphics are back. Reload the page, then choose Continue."));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      ui.touch.release();
+      if (flying) persist();
+      sound.suspend();
+    } else if (!ui.dialogs.isOpen) sound.resume();
+  });
+  addEventListener("pagehide", () => { if (flying) persist(); });
+  setInterval(() => { if (playing() && !document.hidden) persist(); }, 5000);
+
+  // --- Loop ---
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const focus = { x: 0, y: 0, z: 0 };
+  /** Far from every landmark: draws their models behind the start screen without discovering any. */
+  const nowhere: FlightState = { ...START_FLIGHT, x: 1e7, z: 1e7 };
+  let drift = 0, last = performance.now(), idleSince = 0, visit = 0;
+
+  /** A slow sweep from over the sea, down the Marina shoreline towards the lighthouse. */
+  const driftCamera = (dt: number) => {
+    if (!calm) drift += dt;
+    const a = drift * 0.025;
+    camera.position.set(560 + Math.sin(a) * 140, 160, -150 - Math.sin(a * 0.7) * 250);
+    camera.lookAt(-300, 10, camera.position.z + 1250);
+    if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
+    focus.x = 0;
+    focus.z = camera.position.z + 600;
+  };
+
+  const frame = (now: number) => {
+    requestAnimationFrame(frame);
+    const real = (now - last) / 1000;
+    if (lost || document.hidden) { last = now; return; }
+    // Behind a dialog the city is drawn only a few times a second, except while the light changes.
+    if (ui.dialogs.isOpen && now - timeChanged > 3000 && now - idleSince < 200) return;
+    idleSince = now;
+    last = now;
+    const dt = Math.min(Math.max(real, 0), 0.1);
+
+    if (!ready) return;
+    if (!flying) {
+      driftCamera(dt);
+      marks.update(dt, camera, nowhere, world, world.nightFactor);
+      world.update(dt, camera, focus);
+    } else {
+      const controls = input.read(dt);
+      if (!ui.dialogs.isOpen) {
+        drone.update(dt, controls, heights);
+        const s = drone.state;
+        rig.update(dt, s, controls, heights, input.zoom);
+        recorder.update(s, dt);
+        marks.update(dt, camera, s, world, world.nightFactor);
+        sound.update(s, drone.agl, controls, world.nightFactor);
+        ui.hud.used(controls);
+        ui.hud.update(dt);
+        if (drone.nearEdge && !wasNearEdge) ui.toast("You have reached the edge of the map. Turning back.", "", "", 5);
+        wasNearEdge = drone.nearEdge;
+        visit -= dt;
+        if (visit <= 0) {
+          visit = 0.5;
+          for (const p of places) if (Math.hypot(p.x - s.x, p.z - s.z) < p.l.r) recorder.visit(p.l.id);
+        }
+        if (real < 0.5) measure(real);
+      }
+      model.object.visible = rig.showDrone;
+      model.update(dt, drone.state, world.nightFactor);
+      focus.x = drone.state.x;
+      focus.y = drone.state.y;
+      focus.z = drone.state.z;
+      world.update(dt, camera, focus);
+    }
+    renderer.render(scene, camera);
+  };
+
+  Object.assign(window, { __fly: { drone, world, rig, ui } });
+  driftCamera(0);
+  requestAnimationFrame((t) => { last = t; frame(t); });
+  if (loaded.problem) ui.toast("About your saved data", loaded.problem, "", 10);
+  try {
+    await world.init((fraction: number, label: string) => ui.start.setProgress(fraction, label), { x: 0, z: 450 });
+    ready = true;
+    ui.start.setReady();
+  } catch (err) {
+    console.error(err);
+    ui.start.fail("The city could not be loaded. Check your connection and try again.");
+  }
+}
+
+boot();

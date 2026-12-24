@@ -11,6 +11,8 @@ import { drawDrone, drawMap, drawPath, fitPath, sizeCanvas, toScreen } from "./m
 
 export const VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 
+const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+
 export class Menu {
   private app: App;
   private dialogs: Dialogs;
@@ -56,7 +58,8 @@ export class Menu {
           item("Export my data", () => this.go(this.exportPage())),
           item("Import a save", () => this.go(this.importPage())),
           item("Controls", () => this.go(this.help())),
-          item("About and credits", () => this.go(this.about()))),
+          item("About and credits", () => this.go(this.about())),
+          item("Start again at Marina", () => { app.startMarina(); this.dialogs.close(); })),
           h("div", { class: "trip-now" },
             h("span", {}, app.tripDistance() > 0 ? `This trip: ${km(app.tripDistance())}` : "A trip starts when you move."),
             app.tripDistance() > 0 && button("End this trip", () => {
@@ -229,7 +232,7 @@ export class Menu {
           }
         };
         body.append(
-          h("p", {}, `${d.saves.length} save points, ${d.trips.length} trips and ${Object.keys(d.discovered).length} discovered places. The file holds your flights and settings, nothing about you.`),
+          h("p", {}, `${count(d.saves.length, "save point")}, ${count(d.trips.length, "trip")} and ${count(Object.keys(d.discovered).length, "discovered place")}. The file holds your flights and settings, nothing about you.`),
           h("div", { class: "actions" }, button("Download file", download, "btn primary"), button("Copy as text", () => void copy())),
           status, area);
       },
@@ -276,9 +279,9 @@ export class Menu {
     host.replaceChildren(
       h("h3", {}, "This save holds"),
       h("ul", {},
-        h("li", {}, `${data.saves.length} save points`),
-        h("li", {}, `${data.trips.length} trips`),
-        h("li", {}, `${Object.keys(data.discovered).length} discovered places`),
+        h("li", {}, count(data.saves.length, "save point")),
+        h("li", {}, count(data.trips.length, "trip")),
+        h("li", {}, count(Object.keys(data.discovered).length, "discovered place")),
         h("li", {}, data.session ? "A flight to continue" : "No flight to continue"),
         data.exportedAt ? h("li", {}, `Exported ${when(data.exportedAt)}`) : null),
       actions);

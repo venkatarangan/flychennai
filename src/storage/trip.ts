@@ -1,6 +1,6 @@
 /** Records the trip in progress. Pure logic, like save.ts. */
 import type { FlightState, Trip } from "../core/types.ts";
-import { capPath, pushBreak, simplifyPath, LIMITS } from "./save.ts";
+import { capPath, pathSegments, pushBreak, simplifyPath, LIMITS } from "./save.ts";
 
 export const MIN_TRIP_M = 100;
 const SAMPLE_M = 12;
@@ -82,8 +82,13 @@ export class TripRecorder {
     const t = this.trip;
     this.restore(null);
     if (!t || t.distanceM < MIN_TRIP_M) return null;
-    const path = simplifyPath(t.path);
-    if (path.length && path[path.length - 1] === -1) path.length -= 3;
+    // A lone point (arriving after a jump and not flying on) is not part of the route.
+    const path: number[] = [];
+    for (const seg of pathSegments(simplifyPath(t.path))) {
+      if (seg.length < 6) continue;
+      pushBreak(path);
+      for (const v of seg) path.push(v);
+    }
     return { ...t, path: capPath(path), distanceM: Math.round(t.distanceM), durationS: Math.round(t.durationS) };
   }
 }

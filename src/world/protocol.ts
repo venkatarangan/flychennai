@@ -22,7 +22,7 @@ export interface TileGeo {
 }
 
 export type ToWorker =
-  | { type: "init"; dataBase: string; satCore: SatInfo | null; satWide: SatInfo | null }
+  | { type: "init"; dataBase: string; satCore: SatInfo | null; satWide: SatInfo | null; pack: number }
   | { type: "tile"; id: number; ix: number; iz: number; tex: number; mask: number; geo: boolean }
   | { type: "cancel"; id: number };
 

@@ -43,7 +43,7 @@ export class Hud {
         onclick: act(() => { app.setTime(t.id); this.toggleTime(false); }),
       }, icon(t.id), h("span", {}, t.en), ta(t.ta))));
     this.miniButton = h("button", { type: "button", class: "mini", "aria-label": "Open the map", onclick: act(open.map) }, this.mini);
-    this.north = h("button", { type: "button", class: "north", onclick: act(() => this.turnMode()) }, "N");
+    this.north = h("button", { type: "button", class: "north", onclick: act(() => this.turnMode()) }, icon("compass"));
     this.turnMode(false);
     this.hintBox = h("div", { class: "hint", hidden: true });
 

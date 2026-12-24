@@ -30,6 +30,11 @@ This file records the user's inputs to the FlyChennai project so the project can
 3. > launch an agent in haiku to give me the prompt I gave, and all my inputs so far as a markdown for me to safe for a future session.
    - Outcome: this file.
 
+4. > Should i leave my machine ON or not needed?
+   - Outcome: not needed; the work runs in the cloud. The computer is only needed for the final copy.
+5. > set up the github repository early
+   - Outcome: a private GitHub repository was created and work is pushed to its `main` branch.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

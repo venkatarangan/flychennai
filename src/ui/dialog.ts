@@ -28,7 +28,7 @@ export class Dialogs {
     this.root = h("div", { class: "scrim", hidden: true }, this.panel);
     this.root.addEventListener("pointerdown", (e) => { if (e.target === this.root) this.close(); });
     parent.append(this.root);
-    window.addEventListener("keydown", (e) => this.key(e), true);
+    this.root.addEventListener("keydown", (e) => this.key(e));
     window.addEventListener("focusin", (e) => { if (this.isOpen && !this.root.contains(e.target as Node)) this.panel.focus(); });
   }
 

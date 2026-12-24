@@ -391,7 +391,8 @@ export function oceanMask(img: CanvasImageSource, make: MakeCanvas, size = 1100)
   const x0 = size - 3, seedP = ((size >> 1) * size + x0) * 4;
   const ref = [d[seedP], d[seedP + 1], d[seedP + 2]];
   if (ref[2] <= ref[0]) return out; // eastern edge is not water
-  const near = (i: number) => Math.abs(d[i * 4] - ref[0]) + Math.abs(d[i * 4 + 1] - ref[1]) + Math.abs(d[i * 4 + 2] - ref[2]) < 30;
+  const near = (i: number) => Math.abs(d[i * 4] - ref[0]) + Math.abs(d[i * 4 + 1] - ref[1]) + Math.abs(d[i * 4 + 2] - ref[2]) < 30
+    || d[i * 4 + 2] - d[i * 4] > 35; // paler, shallow water along the coast
   const stack: number[] = [];
   const push = (i: number) => { if (!out[i] && near(i)) { out[i] = 255; stack.push(i); } };
   for (let y = 0; y < size; y++) push(y * size + x0);

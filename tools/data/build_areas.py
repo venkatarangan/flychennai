@@ -59,6 +59,8 @@ def main():
         if any(norm(k["en"]) == norm(r["en"]) and math.hypot(k["x"] - r["x"], k["z"] - r["z"]) < 2500 for k in kept):
             continue
         kept.append(r)
+    # The beach has no area of its own in the source, and every first flight starts there.
+    kept[:0] = [dict(en="Marina Beach", ta="மெரினா கடற்கரை", x=x, z=z, rank=0) for x, z in ((150, 450), (250, -350), (420, -1150))]
     atomic_write(os.path.join(a.out, "areas.json"), json.dumps(kept, ensure_ascii=False, separators=(",", ":")).encode())
     print("areas.json", len(kept), "with Tamil", sum(bool(r["ta"]) for r in kept),
           "ranks", [sum(r["rank"] == i for r in kept) for i in range(3)],

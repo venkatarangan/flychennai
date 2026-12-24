@@ -96,6 +96,7 @@ def buildings():
     col = lambda n_: np.array([np.nan if v is None else v for v in t[n_].take(idx).to_pylist()], float)
     cent = shapely.get_coordinates(shapely.centroid(g))
     save(a.work, "buildings", dict(pts=out, off=off, cent=cent, area=shapely.area(g), kind=kind,
+                                    station=np.array([c_ == "train_station" for c_ in cl]),
                                     height=col("height"), floors=col("num_floors"),
                                     hash=np.array([str_hash(s) for s in ids], np.uint64)))
     print("buildings", len(g), "of", len(keep), flush=True)

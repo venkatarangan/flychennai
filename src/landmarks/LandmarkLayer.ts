@@ -106,7 +106,8 @@ export class LandmarkLayer {
   nearestArea(x: number, z: number): AreaName | null {
     let best: AreaName | null = null, bd = Infinity;
     for (const a of this.areas) {
-      const d = (a.x - x) ** 2 + (a.z - z) ** 2;
+      // Well-known areas win over small localities at a similar distance.
+      const d = Math.hypot(a.x - x, a.z - z) * (1 + 0.35 * a.rank);
       if (d < bd) { bd = d; best = a; }
     }
     return best;

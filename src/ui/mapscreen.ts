@@ -20,7 +20,7 @@ export function mapPage(app: App, done: () => void): Page {
 
       const info = h("div", { class: "map-info", hidden: true, "aria-live": "polite" });
       const list = h("ul", { class: "place-list" });
-      const search = h("input", { type: "search", placeholder: "Search places, English or தமிழ்", "aria-label": "Search places" });
+      const search = h("input", { type: "search", placeholder: "Search places", "aria-label": "Search places" });
       const count = app.landmarks.filter((l) => found[l.id]).length;
 
       const draw = () => {

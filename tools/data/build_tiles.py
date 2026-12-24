@@ -25,6 +25,8 @@ def setup(a):
     r1, r2 = hash01(b["hash"], 1), hash01(b["hash"], 2)
     plaus = 3.0 + 4.0 * r1 * np.clip(0.45 + b["area"] / 250.0, 0, 1)
     h = np.where(np.isfinite(raster), np.maximum(raster, 2.6) * (0.92 + 0.16 * r2), plaus)
+    # The raster bleeds from taller neighbours; Chennai's elevated stations are about 20 to 24 m.
+    h = np.where(b["station"], np.minimum(h, 24.0), h)
     floors, over = b["floors"], b["height"]
     h = np.where(np.isfinite(floors) & (floors > 0), np.clip(floors, 1, 60) * 3.2, h)
     h = np.where(np.isfinite(over) & (over > 0), over, h)

@@ -26,6 +26,7 @@ async function image(file: string) {
 async function init(m: Extract<ToWorker, { type: "init" }>) {
   dataBase = m.dataBase;
   satInfo = m.satCore;
+  pack = m.pack;
   let wide: ImageBitmap | null = null;
   let ocean: Uint8Array | null = null;
   const oceanSize = 1100;
@@ -38,12 +39,38 @@ async function init(m: Extract<ToWorker, { type: "init" }>) {
   post({ type: "ready", canPaint, wide, ocean, oceanSize }, [...(wide ? [wide] : []), ...(ocean ? [ocean.buffer] : [])]);
 }
 
+async function get(file: string, signal?: AbortSignal) {
+  const res = await fetch(dataBase + file, { signal });
+  if (!res.ok) throw new Error(`${file}: ${res.status}`);
+  return res.arrayBuffer();
+}
+
+/** Hosts that limit the number of files get tiles in square bundles (tools/pack-tiles.mjs). */
+let pack = 0;
+const packs = new Map<string, Promise<ArrayBuffer>>();
+async function fromPack(key: string) {
+  const [ix, iz] = key.split("_").map(Number);
+  const name = `packs/${Math.floor(ix / pack)}_${Math.floor(iz / pack)}.bin`;
+  let p = packs.get(name);
+  if (p) packs.delete(name);
+  else { p = get(name); p.catch(() => packs.delete(name)); }
+  packs.set(name, p);
+  if (packs.size > 14) packs.delete(packs.keys().next().value!);
+  const buf = await p, v = new DataView(buf);
+  for (let i = 0, n = v.getUint32(0, true); i < n; i++) {
+    const o = 4 + i * 12;
+    if (v.getInt16(o, true) === ix && v.getInt16(o + 2, true) === iz) {
+      const at = v.getUint32(o + 4, true);
+      return buf.slice(at, at + v.getUint32(o + 8, true));
+    }
+  }
+  throw new Error(`tile ${key} is not in ${name}`);
+}
+
 async function load(key: string, signal: AbortSignal) {
   let buf = cache.get(key);
   if (buf) { cache.delete(key); cache.set(key, buf); return buf; }
-  const res = await fetch(`${dataBase}tiles/${key}.bin`, { signal });
-  if (!res.ok) throw new Error(`tile ${key}: ${res.status}`);
-  buf = await gunzipIfNeeded(await res.arrayBuffer());
+  buf = await gunzipIfNeeded(pack ? await fromPack(key) : await get(`tiles/${key}.bin`, signal));
   cache.set(key, buf);
   if (cache.size > 110) cache.delete(cache.keys().next().value!);
   return buf;
