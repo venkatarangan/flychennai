@@ -10,18 +10,34 @@ FlyChennai can use ISRO's LISS-IV satellite images. They show 5.8 metres per pix
 
 ## 2. Find an image
 
-1. In Browse & Order, set the location to **Chennai**. The game needs the whole of this box:
+Fill in the **Search-Criteria** page from top to bottom. Set the dates before the filters, because the filters grey out what is not available for the dates chosen.
 
-   | Side | Value |
+1. **Area of Interest:** choose the **Polygon** tab.
+
+   | Box | Enter |
    |---|---|
-   | North | 13.19 |
-   | South | 12.91 |
-   | West | 80.14 |
-   | East | 80.35 |
+   | TL_Lat | 13.20 |
+   | TL_Lon | 80.13 |
+   | BR_Lat | 12.90 |
+   | BR_Lon | 80.35 |
 
-2. Set the dates to **1 January 2026 to 31 May 2026**. These are the clear months. October to December is mostly cloud.
-3. Choose satellite **ResourceSat-2** and **ResourceSat-2A**, sensor **LISS-IV** (it may be written LISS4 MX70), product **L2** or orthorectified.
-4. Submit, then look at the small previews. Pick one with **no cloud over the city**. If no single image covers the box, pick two from the same day that cover it together.
+   Press the blue pin button and check that the box on the map sits over Chennai.
+2. **Date range:** 1 January 2026 to 31 May 2026. These are the clear months. October to December is mostly cloud.
+3. **Filters:**
+
+   | Filter | Tick |
+   |---|---|
+   | Open/Priced | Open_Data |
+   | Resolution | 5m - 25m (Medium) |
+   | Imaging Spectrum | Optical |
+   | Satellite | ResourceSat-2 and ResourceSat-2A only |
+   | Sensor Type | LISS4 only |
+   | Products | Level-2_GeoreferencedTerrain only |
+   | Themes | nothing |
+
+4. **Satellite-Sensor:** open **OpenData_DirectDownload** and tick the ResourceSat-2 and 2A LISS4 entries. Choose MX70 if there is a choice, because it covers a wider strip than MX23. If nothing is found, use **OpenData_OnOrder** instead.
+5. Submit, open **Search-Results** and look at the small previews. Pick one with **no cloud over the city**. If no single image covers the box, pick two from the same day that cover it together.
+6. If every image is cloudy or there are none, try January to May 2025, then 2024.
 
 ## 3. Download
 

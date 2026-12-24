@@ -59,6 +59,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 13. > make the auto as the default drone that gets loaded. reduce the rotors a bit so that the auto looks more cool.
    - Outcome: auto is the default. Its rotors, motors and arms are about a third smaller and closer in, and the auto itself is about a third larger.
 
+14. > for the isro data, i see these in the site, guide me what to enter.
+   - Nine screenshots of the ISRO search form. The exact values are now in `docs/ISRO-IMAGES.md`, step 2.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
