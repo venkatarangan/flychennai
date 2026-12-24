@@ -107,7 +107,7 @@ You do not need a `CNAME` file in the repository when you deploy with Actions. T
 
 ```
 .github/workflows/   Deploy workflow for GitHub Pages
-docs/                Design notes (DESIGN.md, DESIGN-V2.md), ISRO image guide, logo and social picture originals
+docs/                Design notes (DESIGN.md, DESIGN-V2.md), ISRO image guide, handover guide, logo and social picture originals
 public/data/         Map data: tiles, satellite images, minimap, area names
 src/core/            Shared types and geometry
 src/world/           Terrain, buildings, roads, sea, trees, sky, lighting
