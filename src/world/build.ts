@@ -24,6 +24,84 @@ class Instances {
   }
 }
 
+const HUES = [[0.45, 0.09, 0.06], [0.05, 0.18, 0.42], [0.72, 0.5, 0.06], [0.78, 0.76, 0.7], [0.05, 0.28, 0.18]];
+
+/** Fishing boats drawn up near the water and clusters of stalls further back, on beach sand. */
+function beachLife(s: Sections, seed: number, terrain: Float32Array) {
+  const boats = new Instances(), stalls = new Instances();
+  const type = s.get(30, Uint8Array), rings = s.get(31, Uint8Array), len = s.get(32, Uint16Array), pts = s.get(33, Int16Array);
+  const sand: number[][][] = [], shore: [number, number, number, number][] = [];
+  let r = 0, p = 0;
+  for (let a = 0; a < type.length; a++) {
+    const poly: number[][] = [];
+    for (let q = 0; q < rings[a]; q++, r++) {
+      const ring: number[] = [];
+      for (let i = 0; i < len[r]; i++, p += 2) ring.push(pts[p] * 0.05, pts[p + 1] * 0.05);
+      poly.push(ring);
+    }
+    if (type[a] === 5) sand.push(poly);
+    if (type[a] !== 1) continue;
+    for (const ring of poly) {
+      for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+        const ax = ring[j], az = ring[j + 1], bx = ring[i], bz = ring[i + 1];
+        // edges along the clipping frame are not coastline
+        if ([ax, bx].every((v) => v < -20 || v > 1020) || [az, bz].every((v) => v < -20 || v > 1020)) continue;
+        shore.push([ax, az, bx, bz]);
+      }
+    }
+  }
+  if (!sand.length || !shore.length) return { boats, stalls };
+  const onSand = (x: number, z: number) => sand.some((poly) => {
+    let inside = false;
+    for (const ring of poly) {
+      for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+        if (ring[i + 1] > z !== ring[j + 1] > z && x < ((ring[j] - ring[i]) * (z - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]) inside = !inside;
+      }
+    }
+    return inside;
+  });
+  /** distance to the water and the direction of that stretch of shore */
+  const water = (x: number, z: number) => {
+    let d = Infinity, dir = 0;
+    for (const [ax, az, bx, bz] of shore) {
+      const vx = bx - ax, vz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1)));
+      const q = Math.hypot(x - ax - vx * t, z - az - vz * t);
+      if (q < d) { d = q; dir = Math.atan2(vx, vz); }
+    }
+    return { d, dir };
+  };
+  let n = 0;
+  const rnd = () => hash(++n, seed + 911);
+  const place = (cx: number, cz: number, sx: number, sz: number, count: number, boat: boolean) => {
+    for (let i = 0; i < count; i++) {
+      const x = cx + (rnd() - 0.5) * sx, z = cz + (rnd() - 0.5) * sz;
+      if (x < 0 || x >= 1000 || z < 0 || z >= 1000 || !onSand(x, z)) continue;
+      const w = water(x, z);
+      if (boat ? w.d < 9 || w.d > 60 : w.d < 70) continue;
+      const c = HUES[(rnd() * HUES.length) | 0], y = sampleTerrain(terrain, x, z);
+      // boats lie bow to the sea
+      if (boat) {
+        const l = 7 + rnd() * 2.5;
+        boats.add(x, Math.max(0, y), z, l, l, l, w.dir + Math.PI / 2 + (rnd() - 0.5) * 0.4, c[0], c[1], c[2]);
+      } else {
+        const k = 0.8 + rnd() * 0.5;
+        stalls.add(x, y, z, k, k, k, w.dir + (rnd() - 0.5) * 0.3, c[0], c[1], c[2]);
+      }
+    }
+  };
+  // cluster centres are tried all over the tile; most miss the sand
+  for (let i = 0; i < 700 && boats.c.length < 90; i++) {
+    const x = rnd() * 1000, z = rnd() * 1000;
+    if (onSand(x, z) && water(x, z).d < 55) place(x, z, 26, 40, 5, true);
+  }
+  for (let i = 0; i < 260 && stalls.c.length < 180; i++) {
+    const x = rnd() * 1000, z = rnd() * 1000;
+    if (onSand(x, z) && water(x, z).d > 90) place(x, z, 30, 50, 9, false);
+  }
+  return { boats, stalls };
+}
+
 export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
   const seed0 = Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663);
 
@@ -86,10 +164,12 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
     let area2 = 0;
     for (let i = 0, j = c - 1; i < c; j = i++) area2 += flat[j * 2] * flat[i * 2 + 1] - flat[i * 2] * flat[j * 2 + 1];
     const cw = area2 >= 0; // clockwise seen from above (x east, z south), as documented
+    // large (over 1500 m2) or tall (over 15 m) blocks take sober colours
+    const big = Math.abs(area2) / 800 > 1500 || H > 150 ? 64 : 0;
     const put = (x: number, h: number, z: number, roof: number) => {
       const o = v * 4;
       bVerts[o] = x; bVerts[o + 1] = baseQ + h; bVerts[o + 2] = z; bVerts[o + 3] = h;
-      bInfo[o] = sd; bInfo[o + 1] = (k & 127) | roof; bInfo[o + 2] = H >> 8; bInfo[o + 3] = H & 255;
+      bInfo[o] = sd; bInfo[o + 1] = (k & 63) | big | roof; bInfo[o + 2] = H >> 8; bInfo[o + 3] = H & 255;
       v++;
     };
     const v0 = v;
@@ -270,14 +350,16 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
       palm.add(x, y, z, h * (0.85 + 0.25 * r1), h, h * (0.85 + 0.25 * r1), rot, 0.85 + 0.3 * r2, 0.9 + 0.2 * r1, 0.9);
     } else {
       // a few flowering gulmohar and laburnum among the greens
-      let c = [0.75 + 0.45 * r1, 0.82 + 0.35 * r2, 0.75 + 0.3 * r1];
-      if (r1 > 0.975) c = [3.4, 0.55, 0.3];
-      else if (r1 > 0.96) c = [3.2, 2.1, 0.25];
+      let c = [0.82 + 0.32 * r1, 0.86 + 0.24 * r2, 0.82 + 0.22 * r1];
+      if (r1 > 0.98) c = [3.0, 0.75, 0.4];
+      else if (r1 > 0.968) c = [2.8, 2.0, 0.4];
       const w = h * (0.9 + 0.5 * r2);
       broad.add(x, y, z, w, h, w, rot, c[0], c[1], c[2]);
     }
   }
+  const { boats, stalls } = beachLife(s, seed0, terrain);
   return {
+    boats: boats.done(), stalls: stalls.done(),
     terrain, minY, maxY, bVerts: bVerts.slice(0, v * 4), bInfo: bInfo.slice(0, v * 4), bIndex: bIndex.slice(0, ii), pIndex: pIndex.slice(0, pi), bLod: [ii, lodHalf, lodFifth], bCount: n,
     dPos: dPos.length ? new Float32Array(dPos) : null, dCol: dCol.length ? new Uint8Array(dCol) : null,
     broad: broad.done(), palm: palm.done(), tanks: tanks.done(), rooms: rooms.done(), grid,

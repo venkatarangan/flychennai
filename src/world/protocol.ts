@@ -17,6 +17,7 @@ export interface TileGeo {
   dCol: Uint8Array | null;
   broad: TreeData; palm: TreeData;
   tanks: TreeData; rooms: TreeData; // roof furniture, same instance layout
+  boats: TreeData; stalls: TreeData; // on the beach
   grid: Int16Array;                 // obstacle tops, dm
 }
 

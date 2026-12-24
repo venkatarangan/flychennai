@@ -12,12 +12,12 @@ interface Preset {
 
 /** Azimuth: degrees clockwise from north. At night the directional light is the moon. */
 const PRESETS: Record<TimeId, Preset> = {
-  dawn: { elev: 6, azim: 100, sun: "#ffab78", sunI: 2.1, hemiSky: "#c3c4ea", hemiGround: "#9a7f72", hemiI: 1.65, zenith: "#5574b4", horizon: "#f0bba6", water: "#2c5f74", foam: "#d9cbd0", fog: 1.25, exposure: 1.0, night: 0.22 },
-  morning: { elev: 32, azim: 112, sun: "#fff0d4", sunI: 2.5, hemiSky: "#d2e2f7", hemiGround: "#ab9a80", hemiI: 1.55, zenith: "#4e8fd6", horizon: "#cddfe9", water: "#1b7080", foam: "#eef4f2", fog: 1.0, exposure: 1.0, night: 0 },
-  noon: { elev: 58, azim: 165, sun: "#fff7ea", sunI: 2.3, hemiSky: "#d8e6f6", hemiGround: "#b4a488", hemiI: 1.5, zenith: "#3d83d6", horizon: "#c2d9e8", water: "#127082", foam: "#f4f8f6", fog: 0.85, exposure: 1.0, night: 0 },
-  golden: { elev: 20, azim: 232, sun: "#ffb055", sunI: 3.4, hemiSky: "#bec6e6", hemiGround: "#b28f6c", hemiI: 1.68, zenith: "#5c87be", horizon: "#efcba3", water: "#25667a", foam: "#f6e2c4", fog: 1.05, exposure: 1.02, night: 0 },
+  dawn: { elev: 6, azim: 100, sun: "#ffab78", sunI: 2.1, hemiSky: "#c3c4ea", hemiGround: "#9a7f72", hemiI: 1.65, zenith: "#5574b4", horizon: "#f0bba6", water: "#335d70", foam: "#d9cbd0", fog: 1.25, exposure: 1.0, night: 0.22 },
+  morning: { elev: 32, azim: 112, sun: "#fff0d4", sunI: 2.5, hemiSky: "#d2e2f7", hemiGround: "#ab9a80", hemiI: 1.55, zenith: "#4e8fd6", horizon: "#cddfe9", water: "#2a6c78", foam: "#eef4f2", fog: 1.0, exposure: 1.0, night: 0 },
+  noon: { elev: 58, azim: 165, sun: "#fff7ea", sunI: 2.3, hemiSky: "#d8e6f6", hemiGround: "#b4a488", hemiI: 1.5, zenith: "#3d83d6", horizon: "#c2d9e8", water: "#246b7a", foam: "#f4f8f6", fog: 0.85, exposure: 1.0, night: 0 },
+  golden: { elev: 20, azim: 232, sun: "#ffb055", sunI: 3.4, hemiSky: "#bec6e6", hemiGround: "#b28f6c", hemiI: 1.68, zenith: "#5c87be", horizon: "#efcba3", water: "#306374", foam: "#f6e2c4", fog: 1.05, exposure: 1.02, night: 0 },
   dusk: { elev: 4, azim: 254, sun: "#ff7440", sunI: 1.9, hemiSky: "#a79ad0", hemiGround: "#77606a", hemiI: 1.55, zenith: "#2e3f7c", horizon: "#d98a78", water: "#27466a", foam: "#a9929c", fog: 1.15, exposure: 1.0, night: 0.62 },
-  night: { elev: 42, azim: 125, sun: "#9fb6ea", sunI: 0.6, hemiSky: "#5668a0", hemiGround: "#6a4c3e", hemiI: 1.15, zenith: "#070d24", horizon: "#372e47", water: "#0a1f34", foam: "#46587a", fog: 0.95, exposure: 1.05, night: 1 },
+  night: { elev: 42, azim: 125, sun: "#8ea6de", sunI: 0.45, hemiSky: "#5268a8", hemiGround: "#3e3a50", hemiI: 0.9, zenith: "#070d24", horizon: "#372e47", water: "#0a1f34", foam: "#46587a", fog: 0.95, exposure: 1.05, night: 1 },
 };
 
 const COLORS = ["sun", "hemiSky", "hemiGround", "zenith", "horizon", "water", "foam"] as const;

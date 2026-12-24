@@ -22,10 +22,10 @@ function merge(parts: [THREE.BufferGeometry, string][]): THREE.BufferGeometry {
 
 export function broadleafGeometry() {
   const trunk = new THREE.CylinderGeometry(0.025, 0.04, 0.45, 5, 1, true).translate(0, 0.22, 0);
-  const a = new THREE.IcosahedronGeometry(0.34, 0).scale(1, 0.85, 1).translate(0, 0.66, 0);
-  const b = new THREE.IcosahedronGeometry(0.24, 0).scale(1, 0.85, 1).rotateY(0.6).translate(0.18, 0.53, 0.09);
-  const c = new THREE.IcosahedronGeometry(0.22, 0).rotateY(1.9).translate(-0.17, 0.57, -0.11);
-  return merge([[trunk, "#7a6248"], [a, "#6f9c42"], [b, "#5c8a3a"], [c, "#80a94a"]]);
+  const a = new THREE.IcosahedronGeometry(0.34, 0).scale(1.26, 0.85, 1.26).translate(0, 0.66, 0);
+  const b = new THREE.IcosahedronGeometry(0.24, 0).scale(1.26, 0.85, 1.26).rotateY(0.6).translate(0.23, 0.53, 0.11);
+  const c = new THREE.IcosahedronGeometry(0.22, 0).scale(1.26, 1, 1.26).rotateY(1.9).translate(-0.21, 0.57, -0.14);
+  return merge([[trunk, "#6e5a44"], [a, "#54752f"], [b, "#44632a"], [c, "#657f34"]]);
 }
 
 export function palmGeometry() {
@@ -39,7 +39,7 @@ export function palmGeometry() {
     const l = at(0.17, 0.96, -0.07), r = at(0.17, 0.96, 0.07);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute([...root, ...l, ...tip, ...root, ...tip, ...r], 3));
-    parts.push([g, i % 2 ? "#5f9440" : "#75a847"]);
+    parts.push([g, i % 2 ? "#4c7232" : "#5f8438"]);
   }
   parts.push([new THREE.OctahedronGeometry(0.04, 0).translate(0, 0.88, 0), "#8a7a3c"]);
   return merge(parts);
@@ -48,6 +48,24 @@ export function palmGeometry() {
 export const tankGeometry = () => merge([
   [new THREE.CylinderGeometry(1, 1, 0.86, 8, 1, false).translate(0, 0.43, 0), "#ffffff"],
   [new THREE.CylinderGeometry(0.45, 0.95, 0.14, 8, 1, false).translate(0, 0.93, 0), "#ffffff"],
+]);
+
+/** Fishing boat (fibre hull), 1 = its length. */
+export function boatGeometry() {
+  const hull = new THREE.CylinderGeometry(0.5, 0.3, 1, 4, 1, false).rotateY(Math.PI / 4);
+  hull.scale(0.34, 0.14, 1).translate(0, 0.07, 0);
+  const p = hull.getAttribute("position");
+  // pinch the two ends into prow and stern
+  for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i)) > 0.3) p.setX(i, p.getX(i) * 0.12);
+  const inside = new THREE.BoxGeometry(0.13, 0.01, 0.6).translate(0, 0.142, 0);
+  return merge([[hull, "#ffffff"], [inside, "#6a5a4a"]]);
+}
+
+/** Beach stall: counter under a parasol, about 1 m per unit. */
+export const stallGeometry = () => merge([
+  [new THREE.BoxGeometry(2.4, 1.1, 1.6).translate(0, 0.55, 0), "#cfc4ae"],
+  [new THREE.CylinderGeometry(0.07, 0.07, 1.6, 4, 1, true).translate(0, 1.9, 0), "#777066"],
+  [new THREE.ConeGeometry(1.9, 0.75, 8, 1, true).translate(0, 2.85, 0), "#ffffff"],
 ]);
 
 export const roomGeometry = () => merge([

@@ -4,7 +4,7 @@ import { clamp, TILE, tileIndex, tileKey } from "../core/geo";
 import type { HeightQuery, TimeId } from "../core/types";
 import { sampleTerrain, Sections } from "./decode";
 import { backdropMaterial, buildingMaterial, groundMaterial, makeUniforms, plainMaterial } from "./materials";
-import { broadleafGeometry, palmGeometry, roomGeometry, tankGeometry } from "./meshes";
+import { boatGeometry, broadleafGeometry, palmGeometry, roomGeometry, stallGeometry, tankGeometry } from "./meshes";
 import { oceanMask, paintTile, type AnyCanvas, type SatInfo } from "./paint";
 import { GRID_CELL, GRID_MARGIN, GRID_N, type FromWorker, type TileGeo, type ToWorker, type TreeData } from "./protocol";
 import { Sky } from "./sky";
@@ -76,7 +76,7 @@ export class World implements HeightQuery {
   private readonly buildingMat = buildingMaterial(this.uniforms);
   private readonly plain = plainMaterial();
   private readonly foliage = plainMaterial(THREE.DoubleSide);
-  private readonly shapes = { broad: broadleafGeometry(), palm: palmGeometry(), tank: tankGeometry(), room: roomGeometry() };
+  private readonly shapes = { broad: broadleafGeometry(), palm: palmGeometry(), tank: tankGeometry(), room: roomGeometry(), boat: boatGeometry(), stall: stallGeometry() };
   private readonly groundIndex: THREE.BufferAttribute;
   private readonly groundUv: THREE.BufferAttribute;
   private readonly groundNormal: THREE.BufferAttribute;
@@ -551,6 +551,8 @@ export class World implements HeightQuery {
     if (wantProps && !t.props.length) {
       if (geo.tanks.count) t.props.push(this.instanced(t, geo.tanks, this.shapes.tank, this.plain));
       if (geo.rooms.count) t.props.push(this.instanced(t, geo.rooms, this.shapes.room, this.plain));
+      if (geo.boats.count) t.props.push(this.instanced(t, geo.boats, this.shapes.boat, this.plain));
+      if (geo.stalls.count) t.props.push(this.instanced(t, geo.stalls, this.shapes.stall, this.foliage));
     } else if (!wantProps && t.props.length) drop(t.props);
   }
 

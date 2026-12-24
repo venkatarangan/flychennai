@@ -9,7 +9,7 @@ export type MakeCanvas = (w: number, h: number) => AnyCanvas;
 const ctx2d = (c: AnyCanvas, read = false) => c.getContext("2d", read ? { willReadFrequently: true } : undefined) as Ctx;
 
 /** Land tone used where there is no satellite image. */
-const PLAIN = [198, 188, 166];
+const PLAIN = [188, 180, 164];
 
 /**
  * Satellite crop, upsampled 4x with a cubic B-spline (softens the 10 m pixels) and warmed a little.
@@ -76,7 +76,7 @@ function satPatch(sat: CanvasImageSource | null, info: SatInfo | null, ix: numbe
       }
       // lift and warm toward the pale sandy ground seen between Chennai buildings; keep green where green
       const green = Math.min(1, Math.max(0, (gg - Math.max(r, b)) / 14));
-      const m = 0.42 * (1 - 0.7 * green);
+      const m = 0.66 * (1 - 0.75 * green);
       const o = (y * OUT + x) * 4;
       od[o] = r + (PLAIN[0] - r) * m;
       od[o + 1] = gg + (PLAIN[1] - gg) * m + green * 6;
@@ -89,13 +89,13 @@ function satPatch(sat: CanvasImageSource | null, info: SatInfo | null, ix: numbe
 }
 
 interface Road { cls: number; w: number; flags: number; start: number; n: number }
-const ROAD_FILL = ["#77787e", "#7d7d82", "#848488", "#8d8c8e", "#d8cbac", "#dbcfb3", "#dcd0b4", "#8f857a", "#6c6e73", "#96979a"];
-const ROAD_CASING = ["#d6d0c2", "#d6d0c2", "#d2ccbe", "#d0c9ba", "#b9ab8d", null, null, null, "#b5b3ac", "#bcbab3"];
+const ROAD_FILL = ["#6e6f75", "#737479", "#77787c", "#7c7c7f", "#858486", "#8e8c8b", "rgba(176,164,142,0.55)", "#8f857a", "#6c6e73", "#96979a"];
+const ROAD_CASING = ["#d6d2c8", "#d6d2c8", "#d3cfc5", "#d0ccc2", "#c9c3b5", "#c6c0b2", null, null, "#b5b3ac", "#bcbab3"];
 /** Lower first. */
 const ROAD_ORDER = [6, 5, 4, 9, 8, 7, 3, 2, 1, 0];
-/** [base glow, lamp brightness, lamp spacing m] */
+/** Sodium street lamps: [spacing m, brightness, pool radius m]. */
 const LAMPS: ([number, number, number] | null)[] = [
-  [120, 255, 28], [105, 250, 28], [88, 240, 30], [72, 225, 32], [26, 170, 36], [12, 110, 40], null, null, [30, 220, 50], [10, 110, 40],
+  [27, 240, 8], [28, 230, 7.5], [30, 205, 7], [31, 175, 6.5], [33, 110, 5], [35, 65, 4], null, null, [32, 120, 4], null,
 ];
 
 export function paintTile(
@@ -133,7 +133,7 @@ export function paintTile(
   }
   const STYLE: Record<number, [string, number]> = {
     14: ["#bdc07c", 0.6], 13: ["#adba84", 0.7], 8: ["#c7c0b6", 0.5], 9: ["#b3a797", 0.65], 11: ["#d3cab8", 0.7], 10: ["#bebcb6", 0.95],
-    3: ["#93b562", 0.82], 4: ["#769a54", 0.85], 6: ["#93a878", 0.8], 7: ["#adc473", 0.95], 5: ["#f6e4b4", 0.97],
+    3: ["#93b562", 0.82], 4: ["#769a54", 0.85], 6: ["#93a878", 0.8], 7: ["#adc473", 0.95], 5: ["#eedcb0", 0.97],
     2: ["#4f8f93", 1], 12: ["#58bdd0", 1], 1: ["#2f7f8e", 1],
   };
   for (const t of [14, 13, 8, 9, 11, 10, 3, 4, 6, 7, 5, 2, 12, 1]) {
@@ -142,8 +142,8 @@ export function paintTile(
       const [col, alpha] = STYLE[t];
       if (t === 1 || t === 2 || t === 6) {
         // soft bank: wet sand by the sea, mud and grass inland
-        g.strokeStyle = t === 1 ? "rgba(196,176,134,0.85)" : "rgba(122,138,92,0.7)";
-        g.lineWidth = t === 1 ? 26 : 7;
+        g.strokeStyle = t === 1 ? "rgba(168,146,108,0.9)" : "rgba(122,138,92,0.7)";
+        g.lineWidth = t === 1 ? 34 : 7;
         g.stroke(poly.path);
       }
       g.globalAlpha = alpha;
@@ -155,52 +155,63 @@ export function paintTile(
         g.lineWidth = 0.6;
         g.stroke(poly.path);
       }
+      // speckle of low canopy inside woods and parks (before the sand, which covers any overlap)
+      if (t === 3 || t === 4) {
+        g.save();
+        g.clip(poly.path, "evenodd");
+        const n = poly.type === 4 ? 2600 : 700;
+        for (let i = 0; i < n; i++) {
+          const x = ((Math.imul(i + 1, 0x9e3779b1) >>> 0) / 4294967296) * 1000;
+          const z = ((Math.imul(i + 7, 0x85ebca6b) >>> 0) / 4294967296) * 1000;
+          g.fillStyle = i & 1 ? "rgba(70,104,48,0.35)" : "rgba(160,186,100,0.3)";
+          g.beginPath();
+          g.arc(x, z, 1.6 + (i % 5) * 0.5, 0, 6.3);
+          g.fill();
+        }
+        g.restore();
+      }
       if (t === 1) { m.fillStyle = "#f0f"; m.fill(poly.path, "evenodd"); }
       else if (t === 2 || t === 12) { m.fillStyle = "#f00"; m.fill(poly.path, "evenodd"); }
     }
   }
-  // speckle of low canopy inside woods and parks
-  for (const poly of polys) {
-    if (poly.type !== 3 && poly.type !== 4) continue;
-    g.save();
-    g.clip(poly.path, "evenodd");
-    const n = poly.type === 4 ? 2600 : 700;
-    for (let i = 0; i < n; i++) {
-      const x = ((Math.imul(i + 1, 0x9e3779b1) >>> 0) / 4294967296) * 1000;
-      const z = ((Math.imul(i + 7, 0x85ebca6b) >>> 0) / 4294967296) * 1000;
-      g.fillStyle = i & 1 ? "rgba(70,104,48,0.35)" : "rgba(160,186,100,0.3)";
-      g.beginPath();
-      g.arc(x, z, 1.6 + (i % 5) * 0.5, 0, 6.3);
-      g.fill();
-    }
-    g.restore();
-  }
-
-  // the life of the beach: stalls, umbrellas and fishing boats scattered on open sand
-  const hues = ["#c8503c", "#2f6fb0", "#f0c040", "#f4f1e6", "#3f8f6a", "#7a5a44"];
+  // the worked sand: broad tone patches, tyre tracks along the shore and trails of footprints
   for (const poly of polys) {
     if (poly.type !== 5) continue;
     g.save();
     g.clip(poly.path, "evenodd");
     let n = Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663) ^ 0x5bd1e995;
     const rnd = () => ((n = (Math.imul(n, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
-    for (let c = 0; c < 42; c++) {
-      const cx = rnd() * 1000, cz = rnd() * 1000, count = 3 + rnd() * 14, boats = rnd() < 0.25;
-      for (let i = 0; i < count; i++) {
-        const x = cx + (rnd() - 0.5) * 34, z = cz + (rnd() - 0.5) * 60;
-        g.save();
-        g.translate(x, z);
-        g.rotate(boats ? 0.25 + rnd() * 0.3 : rnd() * 0.4);
-        g.fillStyle = "rgba(110,86,52,0.28)";
-        g.fillRect(-1, -0.4, boats ? 9 : 3.6, boats ? 2.6 : 3);
-        g.fillStyle = hues[(rnd() * hues.length) | 0];
-        if (boats) {
-          g.beginPath();
-          g.ellipse(0, 0, 4.2, 1.2, 0, 0, 6.3);
-          g.fill();
-        } else g.fillRect(-1.4, -1.4, 2.8, 2.8);
-        g.restore();
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * 1000, z = rnd() * 1000, r = 14 + rnd() * 45;
+      const tone = rnd() < 0.55 ? "150,122,82" : "255,246,218";
+      const grad = g.createRadialGradient(x, z, 0, x, z, r);
+      grad.addColorStop(0, `rgba(${tone},${0.1 + rnd() * 0.14})`);
+      grad.addColorStop(1, `rgba(${tone},0)`);
+      g.fillStyle = grad;
+      g.fillRect(x - r, z - r, r * 2, r * 2);
+    }
+    g.lineCap = "butt";
+    for (let i = 0; i < 26; i++) {
+      let x = rnd() * 1000, z = rnd() * 1000;
+      const foot = i > 11;
+      // the Marina runs a little east of north
+      let a = foot ? rnd() * 6.3 : -1.33 + (rnd() - 0.5) * 0.25;
+      const pts: [number, number, number][] = [];
+      for (let k = 0; k < (foot ? 7 : 14); k++) {
+        pts.push([x, z, a]);
+        x += Math.cos(a) * 30;
+        z += Math.sin(a) * 30;
+        a += (rnd() - 0.5) * (foot ? 0.7 : 0.16);
       }
+      g.strokeStyle = foot ? "rgba(130,102,66,0.45)" : "rgba(130,102,66,0.4)";
+      g.lineWidth = Math.max(foot ? 1.4 : 1, 0.8 / k);
+      g.setLineDash(foot ? [0.9, 1.3] : []);
+      for (const side of foot ? [0] : [-1.1, 1.1]) {
+        g.beginPath();
+        for (const [px, pz, h] of pts) g.lineTo(px - Math.sin(h) * side, pz + Math.cos(h) * side);
+        g.stroke();
+      }
+      g.setLineDash([]);
     }
     g.restore();
   }
@@ -231,7 +242,7 @@ export function paintTile(
     if (!col) continue;
     g.strokeStyle = col;
     for (const rd of byClass[c]) {
-      g.lineWidth = rd.w + (c <= 3 ? 4.5 : c >= 8 ? 8 : 2);
+      g.lineWidth = rd.w + (c <= 3 ? 4.5 : c >= 8 ? 8 : c === 4 ? 2.6 : 1.8);
       trace(g, rd);
       g.stroke();
     }
@@ -313,14 +324,15 @@ export function paintTile(
     g.stroke();
   }
 
-  // ---------------- mask: roads cut water, lamps glow at night ----------------
+  // ---------------- mask: roads cut water; lamps and traffic glow at night ----------------
   m.lineCap = "round";
   for (const c of ROAD_ORDER) {
     const lamp = LAMPS[c];
+    // unlit ways only clear the water under them, leaving other channels alone
+    m.globalCompositeOperation = lamp ? "source-over" : "multiply";
+    m.strokeStyle = lamp ? `rgb(0,${c <= 3 ? 9 : 0},0)` : "rgb(0,255,255)";
     for (const rd of byClass[c]) {
       trace(m, rd);
-      m.setLineDash([]);
-      m.strokeStyle = `rgb(0,${lamp ? lamp[0] : 0},0)`;
       m.lineWidth = Math.max(1 / mk, rd.w + (lamp ? 3 : 0));
       m.stroke();
     }
@@ -329,31 +341,42 @@ export function paintTile(
   for (const c of ROAD_ORDER) {
     const lamp = LAMPS[c];
     if (!lamp) continue;
-    m.strokeStyle = `rgb(0,${lamp[1]},0)`;
+    const [spacing, peak, radius] = lamp;
     for (const rd of byClass[c]) {
       trace(m, rd);
-      m.setLineDash([0.1, lamp[2]]);
-      m.lineWidth = Math.max(1.5 / mk, c <= 2 ? 6.5 : 4);
-      m.stroke();
-    }
-  }
-  m.setLineDash([]);
-  // high-mast lights along the beach, on a world grid so neighbouring tiles agree
-  for (const poly of polys) {
-    if (poly.type !== 5) continue;
-    m.save();
-    m.clip(poly.path, "evenodd");
-    for (let x = 45; x < 1000; x += 90) {
-      for (let z = 45; z < 1000; z += 90) {
-        const glow = m.createRadialGradient(x, z, 0, x, z, 40);
-        glow.addColorStop(0, "rgb(0,48,0)");
-        glow.addColorStop(1, "rgb(0,0,0)");
-        m.fillStyle = glow;
-        m.fillRect(x - 40, z - 40, 80, 80);
+      m.setLineDash([0.1, spacing]);
+      // wide dim skirt under a brighter heart
+      for (const [r, a] of [[1, 0.2], [0.72, 0.3], [0.4, 0.5]]) {
+        m.strokeStyle = `rgb(0,${Math.round(peak * a)},0)`;
+        m.lineWidth = Math.max(1.6 / mk, radius * 2 * r);
+        m.stroke();
       }
     }
-    m.restore();
   }
+  // head lamps (one way) and tail lamps (the other), in the low range of the ocean channel
+  m.lineCap = "butt";
+  for (let c = 0; c <= 3; c++) {
+    for (const rd of byClass[c]) {
+      for (const [side, level] of [[1, 62], [-1, 31]]) {
+        const off = side * Math.min(3.5, rd.w / 4 + 0.6);
+        m.beginPath();
+        for (let i = 0; i + 1 < rd.n; i++) {
+          const j = rd.start + i * 2;
+          const ax = rp[j] * 0.05, az = rp[j + 1] * 0.05, bx = rp[j + 2] * 0.05, bz = rp[j + 3] * 0.05;
+          const l = Math.hypot(bx - ax, bz - az) || 1, ox = (-(bz - az) / l) * off, oz = ((bx - ax) / l) * off;
+          m.moveTo(ax + ox, az + oz);
+          m.lineTo(bx + ox, bz + oz);
+        }
+        m.setLineDash(c <= 1 ? [3.5, 19, 3.5, 41] : [3.5, 52, 3.5, 90]);
+        m.lineDashOffset = (rd.start * 7 + side * 13) % 100;
+        m.strokeStyle = `rgb(0,0,${level})`;
+        m.lineWidth = Math.max(1.2 / mk, 2);
+        m.stroke();
+      }
+    }
+  }
+  m.lineDashOffset = 0;
+  m.setLineDash([]);
   m.globalCompositeOperation = "source-over";
   return { ground, mask };
 }

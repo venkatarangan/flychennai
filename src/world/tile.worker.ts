@@ -65,7 +65,7 @@ async function tile(m: Extract<ToWorker, { type: "tile" }>) {
     if (m.geo) {
       geo = buildGeometry(s, m.ix, m.iz);
       for (const a of [geo.terrain, geo.bVerts, geo.bInfo, geo.bIndex, geo.pIndex, geo.dPos, geo.dCol, geo.grid]) if (a) transfer.push(a.buffer);
-      for (const t of [geo.broad, geo.palm, geo.tanks, geo.rooms]) transfer.push(t.matrices.buffer, t.colors.buffer);
+      for (const t of [geo.broad, geo.palm, geo.tanks, geo.rooms, geo.boats, geo.stalls]) transfer.push(t.matrices.buffer, t.colors.buffer);
     }
     let ground: ImageBitmap | null = null, mask: ImageBitmap | null = null, raw: ArrayBuffer | null = null;
     if (canPaint) {

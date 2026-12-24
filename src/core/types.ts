@@ -84,8 +84,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showLabels: true, muted: false, volume: 0.6, invertClimb: false,
 };
 
-/** Over the shoreline at Marina Beach, looking inland. */
+/** Over the shoreline at Marina Beach, looking down the coast towards the lighthouse. */
 export const START_FLIGHT: FlightState = {
-  x: 260, y: 48, z: 60, heading: (285 * Math.PI) / 180,
+  x: 150, y: 45, z: 500, heading: (228 * Math.PI) / 180,
   speed: 0, targetSpeed: 0, climb: 0, pitch: 0, roll: 0,
 };
