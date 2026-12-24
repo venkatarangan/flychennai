@@ -74,6 +74,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 18. > write the update isro instruction markdown for what we did now
    - Outcome: `docs/ISRO-IMAGES.md` rewritten as one guide with the form values, search results and chosen scenes.
 
+19. > once you are done, everything is published, give me a handover markdown as well, incase I need to continue this on a different pc.
+   - To do after version 2 is finished and published: `docs/HANDOVER.md`.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
