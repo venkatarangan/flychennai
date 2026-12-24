@@ -9,6 +9,7 @@ export interface TileGeo {
   bVerts: Int16Array;               // x,y,z,heightAboveGround in 0.05 m units
   bInfo: Uint8Array;                // seed, kind|roofFlag, totalHeight dm hi, lo
   bIndex: Uint32Array;
+  pIndex: Uint32Array;              // parapets, drawn only nearby
   /** index count when drawing all, the larger half, the largest fifth */
   bLod: [number, number, number];
   bCount: number;

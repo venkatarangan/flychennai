@@ -9,7 +9,7 @@ export type MakeCanvas = (w: number, h: number) => AnyCanvas;
 const ctx2d = (c: AnyCanvas, read = false) => c.getContext("2d", read ? { willReadFrequently: true } : undefined) as Ctx;
 
 /** Land tone used where there is no satellite image. */
-const PLAIN = [188, 176, 152];
+const PLAIN = [198, 188, 166];
 
 /**
  * Satellite crop, upsampled 4x with a cubic B-spline (softens the 10 m pixels) and warmed a little.
@@ -95,7 +95,7 @@ const ROAD_CASING = ["#d6d0c2", "#d6d0c2", "#d2ccbe", "#d0c9ba", "#b9ab8d", null
 const ROAD_ORDER = [6, 5, 4, 9, 8, 7, 3, 2, 1, 0];
 /** [base glow, lamp brightness, lamp spacing m] */
 const LAMPS: ([number, number, number] | null)[] = [
-  [120, 255, 28], [105, 250, 28], [88, 240, 30], [72, 225, 32], [30, 190, 36], [14, 120, 40], null, null, [30, 220, 50], [10, 110, 40],
+  [120, 255, 28], [105, 250, 28], [88, 240, 30], [72, 225, 32], [26, 170, 36], [12, 110, 40], null, null, [30, 220, 50], [10, 110, 40],
 ];
 
 export function paintTile(
@@ -133,7 +133,7 @@ export function paintTile(
   }
   const STYLE: Record<number, [string, number]> = {
     14: ["#bdc07c", 0.6], 13: ["#adba84", 0.7], 8: ["#c7c0b6", 0.5], 9: ["#b3a797", 0.65], 11: ["#d3cab8", 0.7], 10: ["#bebcb6", 0.95],
-    3: ["#93b562", 0.82], 4: ["#769a54", 0.85], 6: ["#93a878", 0.8], 7: ["#adc473", 0.95], 5: ["#ecd9a9", 0.96],
+    3: ["#93b562", 0.82], 4: ["#769a54", 0.85], 6: ["#93a878", 0.8], 7: ["#adc473", 0.95], 5: ["#f6e4b4", 0.97],
     2: ["#4f8f93", 1], 12: ["#58bdd0", 1], 1: ["#2f7f8e", 1],
   };
   for (const t of [14, 13, 8, 9, 11, 10, 3, 4, 6, 7, 5, 2, 12, 1]) {
@@ -170,8 +170,37 @@ export function paintTile(
       const z = ((Math.imul(i + 7, 0x85ebca6b) >>> 0) / 4294967296) * 1000;
       g.fillStyle = i & 1 ? "rgba(70,104,48,0.35)" : "rgba(160,186,100,0.3)";
       g.beginPath();
-      g.arc(x, z, 2.5 + (i % 5), 0, 6.3);
+      g.arc(x, z, 1.6 + (i % 5) * 0.5, 0, 6.3);
       g.fill();
+    }
+    g.restore();
+  }
+
+  // the life of the beach: stalls, umbrellas and fishing boats scattered on open sand
+  const hues = ["#c8503c", "#2f6fb0", "#f0c040", "#f4f1e6", "#3f8f6a", "#7a5a44"];
+  for (const poly of polys) {
+    if (poly.type !== 5) continue;
+    g.save();
+    g.clip(poly.path, "evenodd");
+    let n = Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663) ^ 0x5bd1e995;
+    const rnd = () => ((n = (Math.imul(n, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
+    for (let c = 0; c < 42; c++) {
+      const cx = rnd() * 1000, cz = rnd() * 1000, count = 3 + rnd() * 14, boats = rnd() < 0.25;
+      for (let i = 0; i < count; i++) {
+        const x = cx + (rnd() - 0.5) * 34, z = cz + (rnd() - 0.5) * 60;
+        g.save();
+        g.translate(x, z);
+        g.rotate(boats ? 0.25 + rnd() * 0.3 : rnd() * 0.4);
+        g.fillStyle = "rgba(110,86,52,0.28)";
+        g.fillRect(-1, -0.4, boats ? 9 : 3.6, boats ? 2.6 : 3);
+        g.fillStyle = hues[(rnd() * hues.length) | 0];
+        if (boats) {
+          g.beginPath();
+          g.ellipse(0, 0, 4.2, 1.2, 0, 0, 6.3);
+          g.fill();
+        } else g.fillRect(-1.4, -1.4, 2.8, 2.8);
+        g.restore();
+      }
     }
     g.restore();
   }
@@ -304,11 +333,27 @@ export function paintTile(
     for (const rd of byClass[c]) {
       trace(m, rd);
       m.setLineDash([0.1, lamp[2]]);
-      m.lineWidth = Math.max(2 / mk, c <= 2 ? 8 : 6);
+      m.lineWidth = Math.max(1.5 / mk, c <= 2 ? 6.5 : 4);
       m.stroke();
     }
   }
   m.setLineDash([]);
+  // high-mast lights along the beach, on a world grid so neighbouring tiles agree
+  for (const poly of polys) {
+    if (poly.type !== 5) continue;
+    m.save();
+    m.clip(poly.path, "evenodd");
+    for (let x = 45; x < 1000; x += 90) {
+      for (let z = 45; z < 1000; z += 90) {
+        const glow = m.createRadialGradient(x, z, 0, x, z, 40);
+        glow.addColorStop(0, "rgb(0,48,0)");
+        glow.addColorStop(1, "rgb(0,0,0)");
+        m.fillStyle = glow;
+        m.fillRect(x - 40, z - 40, 80, 80);
+      }
+    }
+    m.restore();
+  }
   m.globalCompositeOperation = "source-over";
   return { ground, mask };
 }

@@ -52,10 +52,12 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
   let corners = 0;
   for (let b = 0; b < n; b++) corners += ring[b];
 
-  const bVerts = new Int16Array(corners * 3 * 4);
-  const bInfo = new Uint8Array(corners * 3 * 4);
+  // per corner: wall base and top (shared with the roof), then 3 vertices for the near-only parapet
+  const bVerts = new Int16Array(corners * 5 * 4);
+  const bInfo = new Uint8Array(corners * 5 * 4);
   const bIndex = new Uint32Array(corners * 9);
-  let v = 0, ii = 0, p = 0;
+  const pIndex = new Uint32Array(corners * 18);
+  let v = 0, ii = 0, pi = 0, p = 0;
   const half = Math.ceil(n * 0.5), fifth = Math.ceil(n * 0.22);
   let lodHalf = 0, lodFifth = 0;
   const tanks = new Instances(), rooms = new Instances();
@@ -64,7 +66,7 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
   for (let b = 0; b < n; b++) {
     const c = ring[b], H = hgt[b], k = kind[b] || 0;
     const baseQ = base[b] * 2, hq = Math.min(30000, H * 2);
-    const parapet = k !== 6 && k !== 3 && H > 35 ? 17 : 0;
+    const parapet = k !== 6 && k !== 3 && H > 35;
     const sd = (hash(seed0, b) * 256) | 0;
     const top = base[b] + H;
     flat.length = 0;
@@ -81,21 +83,58 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
     }
     p += c * 2;
 
+    let area2 = 0;
+    for (let i = 0, j = c - 1; i < c; j = i++) area2 += flat[j * 2] * flat[i * 2 + 1] - flat[i * 2] * flat[j * 2 + 1];
+    const cw = area2 >= 0; // clockwise seen from above (x east, z south), as documented
+    const put = (x: number, h: number, z: number, roof: number) => {
+      const o = v * 4;
+      bVerts[o] = x; bVerts[o + 1] = baseQ + h; bVerts[o + 2] = z; bVerts[o + 3] = h;
+      bInfo[o] = sd; bInfo[o + 1] = (k & 127) | roof; bInfo[o + 2] = H >> 8; bInfo[o + 3] = H & 255;
+      v++;
+    };
     const v0 = v;
+    // roof triangles use only the second vertex; it carries the roof flag, walls read roofness from all three
     for (let i = 0; i < c; i++) {
-      const x = flat[i * 2], z = flat[i * 2 + 1];
-      const hs = [-40, hq, hq - parapet];
-      for (let l = 0; l < 3; l++) {
-        const o = v * 4;
-        bVerts[o] = x; bVerts[o + 1] = baseQ + hs[l]; bVerts[o + 2] = z; bVerts[o + 3] = hs[l];
-        bInfo[o] = sd; bInfo[o + 1] = (k & 127) | (l === 2 ? 128 : 0); bInfo[o + 2] = H >> 8; bInfo[o + 3] = H & 255;
-        v++;
-      }
+      put(flat[i * 2], -40, flat[i * 2 + 1], 0);
+      put(flat[i * 2], hq, flat[i * 2 + 1], 128);
     }
+    // front faces point out of the building
+    const quadI = (out: Uint32Array, at: number, a0: number, a1: number, d0: number, d1: number) => {
+      // a0,a1 = lower, upper at one end; d0,d1 at the other end
+      const t = cw ? [a0, a1, d0, d0, a1, d1] : [a0, d0, a1, d0, d1, a1];
+      out.set(t, at);
+    };
+    // both triangles of a wall end on the lower corner at its start: the shader takes it (the provoking
+    // vertex) as the origin for window columns, which stays exact where screen derivatives would jitter
     for (let i = 0; i < c; i++) {
-      const a = v0 + i * 3, d = v0 + ((i + 1) % c) * 3;
-      bIndex[ii++] = a; bIndex[ii++] = d; bIndex[ii++] = a + 1;
-      bIndex[ii++] = d; bIndex[ii++] = d + 1; bIndex[ii++] = a + 1;
+      const a = v0 + i * 2, d = v0 + ((i + 1) % c) * 2;
+      bIndex.set(cw ? [a + 1, d + 1, a, d + 1, d, a] : [d + 1, a + 1, a, d, d + 1, a], ii);
+      ii += 6;
+    }
+    if (parapet) {
+      const p0 = v;
+      for (let i = 0; i < c; i++) {
+        const x = flat[i * 2], z = flat[i * 2 + 1];
+        const h = (i + c - 1) % c, j = (i + 1) % c;
+        let ax = x - flat[h * 2], az = z - flat[h * 2 + 1], bx = flat[j * 2] - x, bz = flat[j * 2 + 1] - z;
+        const al = Math.hypot(ax, az) || 1, bl = Math.hypot(bx, bz) || 1;
+        ax /= al; az /= al; bx /= bl; bz /= bl;
+        const s = cw ? 1 : -1;
+        const n1x = -az * s, n1z = ax * s, n2x = -bz * s, n2z = bx * s;
+        const m = 5 / Math.max(0.35, 1 + n1x * n2x + n1z * n2z); // 0.25 m mitred inset
+        const ix2 = Math.round(x + (n1x + n2x) * m), iz2 = Math.round(z + (n1z + n2z) * m);
+        put(x, hq + 15, z, 0);     // outer coping
+        put(ix2, hq + 15, iz2, 0); // inner coping
+        put(ix2, hq, iz2, 0);      // inner foot
+      }
+      for (let i = 0; i < c; i++) {
+        const j = (i + 1) % c;
+        const A = p0 + i * 3, D = p0 + j * 3;
+        quadI(pIndex, pi, v0 + i * 2 + 1, A, v0 + j * 2 + 1, D); // outer face, upward from the wall top
+        quadI(pIndex, pi + 6, A, A + 1, D, D + 1);               // coping
+        quadI(pIndex, pi + 12, D + 2, D + 1, A + 2, A + 1);      // inner face, seen from the terrace
+        pi += 18;
+      }
     }
     const tri = earcut(flat);
     let best = -1, bestArea = 0, area = 0;
@@ -104,7 +143,8 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
       const ar = Math.abs((flat[B] - flat[A]) * (flat[C + 1] - flat[A + 1]) - (flat[C] - flat[A]) * (flat[B + 1] - flat[A + 1])) / 800;
       area += ar;
       if (ar > bestArea) { bestArea = ar; best = t; }
-      bIndex[ii++] = v0 + tri[t] * 3 + 2; bIndex[ii++] = v0 + tri[t + 1] * 3 + 2; bIndex[ii++] = v0 + tri[t + 2] * 3 + 2;
+      const up = (flat[B + 1] - flat[A + 1]) * (flat[C] - flat[A]) - (flat[B] - flat[A]) * (flat[C + 1] - flat[A + 1]) > 0;
+      bIndex[ii++] = v0 + tri[t] * 2 + 1; bIndex[ii++] = v0 + tri[t + (up ? 1 : 2)] * 2 + 1; bIndex[ii++] = v0 + tri[t + (up ? 2 : 1)] * 2 + 1;
     }
     if (b === half - 1) lodHalf = ii;
     if (b === fifth - 1) lodFifth = ii;
@@ -131,17 +171,17 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
       const cx = ((la * flat[A] + lb * flat[B] + lc * flat[C]) / per) * 0.05;
       const cz = ((la * flat[A + 1] + lb * flat[B + 1] + lc * flat[C + 1]) / per) * 0.05;
       const inr = ((bestArea * 2) / (per * 0.05)) || 0;
-      const roofY = (baseQ + hq - parapet) * 0.05;
+      const roofY = (baseQ + hq) * 0.05;
       const rot = -Math.atan2(flat[B + 1] - flat[A + 1], flat[B] - flat[A]);
       const r1 = hash(sd, b), r2 = hash(b, sd + 7);
       if (inr > 2 && r1 < 0.55) {
         const s0 = Math.min(1.7, inr * 0.6);
         const wall = 0.72 + 0.2 * r2;
         rooms.add(cx, roofY, cz, s0 * 1.7, 2.5, s0 * 1.5, rot, wall, wall * 0.96, wall * 0.9);
-        if (r2 < 0.6) tanks.add(cx, roofY + 2.5, cz, 0.62, 1.15, 0.62, 0, 0.022, 0.024, 0.028);
+        if (r2 < 0.6) tanks.add(cx, roofY + 2.5, cz, 0.62, 1.15, 0.62, 0, 0.04, 0.045, 0.055);
       } else if (inr > 1 && r2 < 0.75) {
         const white = r1 > 0.93;
-        tanks.add(cx, roofY + 0.35, cz, 0.7, 1.3, 0.7, 0, white ? 0.7 : 0.022, white ? 0.7 : 0.024, white ? 0.68 : 0.028);
+        tanks.add(cx, roofY + 0.35, cz, 0.78, 1.35, 0.78, 0, white ? 0.7 : 0.04, white ? 0.7 : 0.045, white ? 0.68 : 0.055);
       }
     }
   }
@@ -238,7 +278,7 @@ export function buildGeometry(s: Sections, ix: number, iz: number): TileGeo {
     }
   }
   return {
-    terrain, minY, maxY, bVerts, bInfo, bIndex: bIndex.subarray(0, ii).slice(), bLod: [ii, lodHalf, lodFifth], bCount: n,
+    terrain, minY, maxY, bVerts: bVerts.slice(0, v * 4), bInfo: bInfo.slice(0, v * 4), bIndex: bIndex.slice(0, ii), pIndex: pIndex.slice(0, pi), bLod: [ii, lodHalf, lodFifth], bCount: n,
     dPos: dPos.length ? new Float32Array(dPos) : null, dCol: dCol.length ? new Uint8Array(dCol) : null,
     broad: broad.done(), palm: palm.done(), tanks: tanks.done(), rooms: rooms.done(), grid,
   };
