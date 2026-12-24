@@ -1,157 +1,201 @@
 /** All sound is synthesised with WebAudio; there are no audio files. Every method is safe without AudioContext. */
 import { clamp } from "../core/geo.ts";
-import type { FlightState } from "../core/types.ts";
+import type { FlightState, PlaceMood, SoundId, TimeId } from "../core/types.ts";
+import { Ambience } from "./ambience.ts";
+import { Breeze } from "./breeze.ts";
+import { Hum } from "./hum.ts";
+import { RagaStyle } from "./raga.ts";
+import type { Style } from "./style.ts";
+import { type Ctl, type Env, filter, gain, noiseBuffer, reverbImpulse } from "./util.ts";
 
-interface Nodes {
-  ctx: AudioContext;
-  master: GainNode;
-  rotors: OscillatorNode[];
-  rotorGain: GainNode;
-  rotorTone: BiquadFilterNode;
-  windGain: GainNode;
-  windTone: BiquadFilterNode;
-  seaGain: GainNode;
+/** Seconds to fade from one style to another. */
+const CROSSFADE = 1.5;
+/** Events are scheduled this far ahead of the audio clock. */
+const AHEAD = 0.4;
+/** Seconds between parameter updates; the ramps smooth the steps. */
+const STEP = 0.05;
+
+const STYLES: Record<SoundId, new (env: Env) => Style> = { breeze: Breeze, hum: Hum, raga: RagaStyle };
+const NOWHERE: PlaceMood = { coast: 0, green: 0, temple: 0 };
+
+/** Straight through up to 0.35, then bending so that nothing ever passes 0.49 (-6.2 dBFS). */
+function ceiling(): Float32Array<ArrayBuffer> {
+  const knee = 0.35, room = 0.14, curve = new Float32Array(4097);
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i / (curve.length - 1)) * 2 - 1, a = Math.abs(x);
+    curve[i] = a <= knee ? x : Math.sign(x) * (knee + room * Math.tanh((a - knee) / room));
+  }
+  return curve;
 }
 
-const ROTOR_DETUNE = [1, 1.012, 0.991, 1.023];
+interface Engine { env: Env; master: GainNode; ambience: Ambience; style: Style; born: number }
 
 export class Sound {
-  private n: Nodes | null = null;
+  private e: Engine | null = null;
   private muted = false;
   private volume = 0.6;
+  private id: SoundId = "breeze";
+  private time: TimeId = "golden";
+  private paused = false;
+  private pauseTimer: ReturnType<typeof setTimeout> | undefined;
+  private lastStep = -1;
+  private lastUpdate = 0;
+  /** Where the drone is, as last told. Starts as a hover by the shore. */
+  private ctl: Ctl = { speed: 0, height: 0.3, climb: 0, night: 0, coast: 0, green: 0, temple: 0, low: 0.75 };
+  private readonly given: BaseAudioContext | undefined;
+
+  /** `context` renders into a given context, such as an OfflineAudioContext, for measuring. */
+  constructor(options: { context?: BaseAudioContext } = {}) {
+    this.given = options.context;
+  }
 
   /** Call from a user gesture. Safe to call again. */
   start(): void {
-    if (this.n) {
-      void this.n.ctx.resume().catch(() => {});
-      return;
+    if (this.e) { this.resume(); return; }
+    let ctx = this.given;
+    if (!ctx) {
+      const w = globalThis as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+      const Ctor = w.AudioContext ?? w.webkitAudioContext;
+      if (!Ctor) return;
+      try { ctx = new Ctor(); } catch { return; }
     }
-    const w = globalThis as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
-    const Ctor = w.AudioContext ?? w.webkitAudioContext;
-    if (!Ctor) return;
-    let ctx: AudioContext;
-    try { ctx = new Ctor(); } catch { return; }
 
-    const master = ctx.createGain();
-    master.gain.value = 0;
-    const limit = ctx.createDynamicsCompressor();
-    limit.threshold.value = -14;
-    limit.ratio.value = 6;
-    master.connect(limit).connect(ctx.destination);
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = ceiling();
+    shaper.connect(ctx.destination);
+    const master = gain(ctx, 0, shaper);
+    const sum = filter(ctx, "highpass", 35, -3, master);
+    const bed = gain(ctx, 1, sum);
+    const events = gain(ctx, 1, sum);
+    const room = ctx.createConvolver();
+    room.buffer = reverbImpulse(ctx, 2.6);
+    room.connect(gain(ctx, 0.7, sum));
+    const wet = gain(ctx, 1, room);
 
-    const gain = (v: number, to: AudioNode) => {
-      const g = ctx.createGain();
-      g.gain.value = v;
-      g.connect(to);
-      return g;
-    };
-    const filter = (type: BiquadFilterType, freq: number, q: number, to: AudioNode) => {
-      const f = ctx.createBiquadFilter();
-      f.type = type;
-      f.frequency.value = freq;
-      f.Q.value = q;
-      f.connect(to);
-      return f;
-    };
+    const env: Env = { ctx, pink: noiseBuffer(ctx, 13, "pink"), brown: noiseBuffer(ctx, 17, "brown"), bed, events, wet };
+    const style = new STYLES[this.id](env);
+    const ambience = new Ambience(env, style.ambience);
+    this.e = { env, master, ambience, style, born: ctx.currentTime };
+    style.fade(1, 0.6);
+    this.control(ctx.currentTime);
+    this.level(0.25);
 
-    // Rotors: soft harmonic tone, four slightly out of step.
-    const rotorGain = gain(0.1, master);
-    const rotorTone = filter("lowpass", 700, 0.5, rotorGain);
-    const imag = new Float32Array([0, 1, 0.55, 0.3, 0.16, 0.1, 0.05]);
-    const wave = ctx.createPeriodicWave(new Float32Array(imag.length), imag);
-    const rotors = ROTOR_DETUNE.map((d) => {
-      const o = ctx.createOscillator();
-      o.setPeriodicWave(wave);
-      o.frequency.value = 105 * d;
-      o.connect(gain(0.22, rotorTone));
-      o.start();
-      return o;
-    });
-
-    // Two seconds of gently smoothed noise, looped, feeds both wind and sea.
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let last = 0, seed = 1;
-    for (let i = 0; i < data.length; i++) {
-      seed = (seed * 16807) % 2147483647;
-      last = last * 0.6 + (seed / 2147483647 - 0.5) * 0.8;
-      data[i] = last;
+    if (!this.given) {
+      (ctx as AudioContext).resume?.().catch(() => {});
+      // Behind a menu no frames call update(); this keeps the wind moving and lets a style be heard.
+      setInterval(() => {
+        if (performance.now() - this.lastUpdate > 300) this.tick();
+      }, 200);
     }
-    const noise = (to: AudioNode, offset: number) => {
-      const s = ctx.createBufferSource();
-      s.buffer = buffer;
-      s.loop = true;
-      s.connect(to);
-      s.start(0, offset);
-    };
-    const windGain = gain(0, master);
-    const windTone = filter("bandpass", 450, 0.6, windGain);
-    noise(windTone, 0);
-
-    const seaGain = gain(0, master);
-    const swell = gain(0.6, seaGain);
-    noise(filter("lowpass", 480, 0.3, swell), 0.9);
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.12;
-    const depth = ctx.createGain();
-    depth.gain.value = 0.4;
-    lfo.connect(depth).connect(swell.gain);
-    lfo.start();
-
-    this.n = { ctx, master, rotors, rotorGain, rotorTone, windGain, windTone, seaGain };
-    this.level();
-    void ctx.resume().catch(() => {});
   }
 
-  private level() {
-    const n = this.n;
-    if (n) n.master.gain.setTargetAtTime(this.muted ? 0 : this.volume * 0.7, n.ctx.currentTime, 0.05);
+  setStyle(id: SoundId): void {
+    if (!STYLES[id] || id === this.id) return;
+    this.id = id;
+    const e = this.e;
+    if (!e) return;
+    const t = e.env.ctx.currentTime;
+    // A style chosen and dropped while the clock stood still was never heard; take it away at once.
+    const unheard = t - e.born < 0.01;
+    e.style.fade(0, unheard ? 0.01 : CROSSFADE);
+    e.style.stop(t + (unheard ? 0.02 : CROSSFADE + 0.1));
+    e.style = new STYLES[id](e.env);
+    e.born = t;
+    e.style.control(t, this.ctl, this.time);
+    e.style.fade(1, CROSSFADE);
+    e.ambience.setLevel(e.style.ambience);
   }
 
-  update(state: FlightState, agl: number, input: { climb: number }, night: number): void {
-    const n = this.n;
-    if (!n || n.ctx.state !== "running") return;
-    const t = n.ctx.currentTime;
-    const speed = clamp(state.speed / 90, 0, 1);
-    const effort = clamp(state.climb / 14 + input.climb * 0.3, -0.5, 1.2);
-    const pitch = 105 * (1 + speed * 0.55 + effort * 0.18);
-    n.rotors.forEach((o, i) => o.frequency.setTargetAtTime(pitch * ROTOR_DETUNE[i], t, 0.12));
-    n.rotorTone.frequency.setTargetAtTime(650 + speed * 700 + Math.max(0, effort) * 250, t, 0.15);
-    n.rotorGain.gain.setTargetAtTime((0.09 + speed * 0.03 + Math.max(0, effort) * 0.02) * (1 - 0.2 * night), t, 0.2);
+  setTime(id: TimeId): void { this.time = id; }
 
-    const height = clamp(agl / 500, 0, 1);
-    n.windGain.gain.setTargetAtTime(speed * 0.32 + height * 0.09, t, 0.3);
-    n.windTone.frequency.setTargetAtTime(350 + speed * 750 + height * 150, t, 0.3);
+  update(state: FlightState, agl: number, input: { climb: number }, night: number, place: PlaceMood = NOWHERE): void {
+    const c = this.ctl;
+    c.speed = Math.pow(clamp(Math.abs(state.speed) / 90, 0, 1), 0.6);
+    c.height = Math.sqrt(clamp(agl / 500, 0, 1));
+    c.low = clamp(1 - (agl - 20) / 230, 0, 1);
+    c.climb = clamp(state.climb / 14 + input.climb * 0.3, -1, 1);
+    c.night = clamp(night, 0, 1);
+    c.coast = clamp(place.coast, 0, 1);
+    c.green = clamp(place.green, 0, 1);
+    c.temple = clamp(place.temple, 0, 1);
+    this.lastUpdate = globalThis.performance?.now() ?? 0;
+    this.tick();
+  }
 
-    const coast = clamp((state.x - 100) / 250, 0, 1);
-    const low = clamp(1 - agl / 180, 0, 1);
-    n.seaGain.gain.setTargetAtTime(coast * low * 0.3, t, 0.8);
+  private tick(): void {
+    const e = this.e;
+    if (!e || this.paused) return;
+    const ctx = e.env.ctx;
+    // Nothing is queued while the clock is stopped, so there is no burst on coming back.
+    if (!this.given && ctx.state !== "running") return;
+    const t = ctx.currentTime;
+    if (t - this.lastStep >= STEP * 0.9) this.control(t);
+    e.style.schedule(t, t + AHEAD, this.ctl, this.time);
+    e.ambience.schedule(t, t + AHEAD, this.ctl, this.time);
+  }
+
+  private control(t: number): void {
+    const e = this.e!;
+    this.lastStep = t;
+    e.style.control(t, this.ctl, this.time);
+    e.ambience.control(t, this.ctl);
+  }
+
+  private level(tau = 0.05): void {
+    const e = this.e;
+    if (!e) return;
+    const target = this.muted || this.paused ? 0 : this.volume * 1.18;
+    const p = e.master.gain, t = e.env.ctx.currentTime;
+    p.cancelScheduledValues(t);
+    p.setTargetAtTime(target, t, tau);
   }
 
   setMuted(b: boolean): void { this.muted = b; this.level(); }
   setVolume(v: number): void { this.volume = clamp(v, 0, 1); this.level(); }
 
-  private note(freq: number, delay: number, length: number, peak: number) {
-    const n = this.n;
-    if (!n || n.ctx.state !== "running") return;
-    const t = n.ctx.currentTime + delay;
-    const o = n.ctx.createOscillator();
-    const g = n.ctx.createGain();
-    o.type = "sine";
+  private note(freq: number, delay: number, length: number, peak: number): void {
+    const e = this.e;
+    if (!e || this.paused) return;
+    const { ctx, events, wet } = e.env;
+    const t = ctx.currentTime + delay + 0.005;
+    const g = gain(ctx, 0, events);
+    const send = gain(ctx, 0.6, wet);
+    g.connect(send);
+    const o = ctx.createOscillator();
     o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    o.connect(g).connect(n.master);
+    o.connect(g);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.016);
+    g.gain.setTargetAtTime(0, t + 0.016, length / 5);
     o.start(t);
-    o.stop(t + length + 0.02);
+    o.stop(t + length + 0.05);
+    o.onended = () => { o.disconnect(); g.disconnect(); send.disconnect(); };
   }
 
   /** Landmark discovered. */
   chime(): void {
-    [659.25, 830.61, 987.77, 1318.5].forEach((f, i) => this.note(f, i * 0.09, 0.9 - i * 0.08, 0.13));
+    [659.25, 830.61, 987.77, 1318.5].forEach((f, i) => this.note(f, i * 0.09, 1.1 - i * 0.08, 0.085));
   }
-  click(): void { this.note(520, 0, 0.07, 0.12); }
-  suspend(): void { if (this.n) void this.n.ctx.suspend().catch(() => {}); }
-  resume(): void { if (this.n) void this.n.ctx.resume().catch(() => {}); }
+  click(): void { this.note(520, 0, 0.09, 0.09); }
+
+  /** Fades out, then stops the audio clock. */
+  suspend(): void {
+    const e = this.e;
+    if (!e || this.given || this.paused) return;
+    this.paused = true;
+    this.level(0.02);
+    this.pauseTimer = setTimeout(() => {
+      if (this.paused) (e.env.ctx as AudioContext).suspend().catch(() => {});
+    }, 130);
+  }
+
+  resume(): void {
+    const e = this.e;
+    if (!e || this.given) return;
+    clearTimeout(this.pauseTimer);
+    const was = this.paused;
+    this.paused = false;
+    (e.env.ctx as AudioContext).resume().catch(() => {});
+    if (was) this.level();
+  }
 }
