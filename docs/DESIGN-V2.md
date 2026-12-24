@@ -37,3 +37,6 @@ Collections group landmarks by category, with a count found and total, in a menu
 `manifest.json` may hold `sat.fine = { dir, res, chunk, x0, z0, n }`: square WebP chunks `dir/<cx>_<cz>.webp`, `chunk` metres wide with an 8 px border on every side, north-west corner of chunk 0_0 at `x0,z0`. Ground tiles inside use it and fall back to `sat.core` when a chunk is missing. Only chunks near the drone are decoded, at most 6 kept.
 `tools/data/build_liss4.py` makes the chunks: LISS-IV green, red and NIR, aligned to Sentinel-2 by phase correlation, then used only for fine detail over Sentinel-2 colour (ratio sharpening). Credit "ISRO-IRS" shows when `sat.fine` exists.
 Roof colours: each building takes a tint sampled from the satellite image at its centre, blended with the version 1 palette, so districts match the picture.
+
+## Brand
+Byline, always in these words: **A free drone flight simulator**. Logo and social picture come from `docs/brand/`. In code use `src/assets/logo.webp`. Brand navy `#031D4D`, yellow `#FFD400`, white.

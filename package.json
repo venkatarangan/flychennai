@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "FlyChennai - fly a small drone over Chennai in the browser. Part of Mangoidiots games.",
+  "description": "FlyChennai: A free drone flight simulator. Fly over Chennai in the browser. Part of the Mangoidiots games.",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

@@ -47,6 +47,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 9. > Use free ISRO images
    - Outcome: version 2 started, with ISRO LISS-IV images kept in the repository and no live satellite service. The download needs a personal registration at ISRO; steps are in `docs/ISRO-IMAGES.md`.
 
+10. > when you need them, use the attached images as the project logo and social media preview image. use the byline here as the project byline and for writing an about page, readme and other docs.
+   - Two images attached, kept in `docs/brand/`. Byline: "A free drone flight simulator".
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
