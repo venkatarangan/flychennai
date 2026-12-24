@@ -13,6 +13,8 @@ Ashok Nagar=அசோக் நகர்|K.K. Nagar=கே.கே. நகர்|
 Tondiarpet=தண்டையார்பேட்டை|Alandur=ஆலந்தூர்|Pallavaram=பல்லாவரம்|Mandaveli=மந்தைவெளி|Raja Annamalai Puram=ராஜா அண்ணாமலைபுரம்|
 Alwarpet=ஆழ்வார்பேட்டை|Teynampet=தேனாம்பேட்டை|Kotturpuram=கோட்டூர்புரம்|Taramani=தரமணி|Perungudi=பெருங்குடி|
 Chepauk=சேப்பாக்கம்|Santhome=சாந்தோம்|West Mambalam=மேற்கு மாம்பலம்|Purasawalkam=புரசைவாக்கம்|Washermanpet=வண்ணாரப்பேட்டை|
+Korukkupet=கொருக்குப்பேட்டை|Choolai=சூளை|Island Grounds=தீவுத்திடல்|Athipet=அத்திப்பட்டு|
+Sri Ragavendra Nagar=ஸ்ரீ ராகவேந்திரா நகர்|Mattankuppam=மாட்டாங்குப்பம்|St. Thomas Mount Cantonment=பரங்கிமலை கண்டோன்மென்ட்|
 Aminjikarai=அமைந்தகரை|Chintadripet=சிந்தாதிரிப்பேட்டை|MRC Nagar=எம்.ஆர்.சி. நகர்|Ramapuram=ராமாபுரம்|Alapakkam=ஆலப்பாக்கம்|
 Keelkattalai=கீழ்க்கட்டளை|Park Town=பூங்கா நகர்|Thoraipakkam=துரைப்பாக்கம்|Alwarthirunagar=ஆழ்வார்திருநகர்|
 Periamet=பெரியமேடு|Broadway=பிராட்வே|Meenambakkam=மீனம்பாக்கம்|Nanganallur=நங்கநல்லூர்|Sowcarpet=சௌகார்பேட்டை|

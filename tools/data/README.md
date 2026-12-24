@@ -47,3 +47,5 @@ Imagery band caches (`s2_*.npy`) are reused if present.
 - Google Open Buildings 2.5D Temporal (CC BY 4.0).
 - Copernicus DEM GLO-30 (c) DLR/Airbus, provided under Copernicus by the European Union and ESA.
 - Contains modified Copernicus Sentinel data 2026.
+
+`mk_landmarks.py` writes `src/landmarks/landmarks.json` (names, positions, models and the points whose buildings are left out). Run it before `build_all.py` when landmarks change.
