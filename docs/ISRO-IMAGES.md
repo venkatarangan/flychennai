@@ -1,59 +1,105 @@
-# Getting the free ISRO images
+# Getting ISRO satellite images for FlyChennai
 
-FlyChennai can use ISRO's LISS-IV satellite images. They show 5.8 metres per pixel, against 10 metres in version 1. They are free, but ISRO asks each person to register, so you have to do this part.
+How to find and download the free LISS-IV images of Chennai from ISRO's Bhoonidhi site, and hand them over for the game. Written from an actual search done on 24 December 2026.
 
-## 1. Register
+**In short:** the images to use are the two dated **15 March 2025**, both scene **042910_102_64**.
+
+| Status | |
+|---|---|
+| Search on Bhoonidhi | Done |
+| Images chosen | Done |
+| Images downloaded | To do |
+| Zips attached to a GitHub release | To do |
+| Images added to the game | Next version, after version 2 |
+
+## Why these images
+
+LISS-IV shows 5.8 metres per pixel. The game's present satellite picture (Sentinel-2) shows 10 metres. Streets, large roofs and open ground will look sharper. Small houses will still be soft.
+
+LISS-IV records green, red and near-infrared, but not blue. So the game will take fine detail from LISS-IV and natural colour from Sentinel-2. This also means an image from an earlier year is fine.
+
+## Step 1: Register
 
 1. Open https://bhoonidhi.nrsc.gov.in and choose **Bhoonidhi Browse & Order**.
 2. Choose **Login**, then **Sign Up**, and fill in the form.
-3. Keep your password to yourself. It is not needed for the game.
+3. Keep the password private. The game never needs it.
 
-## 2. Find an image
+Use Bhoonidhi, not Bhuvan. Bhuvan is another ISRO site, and its terms do not allow the images to be shared.
 
-Fill in the **Search-Criteria** page from top to bottom. Set the dates before the filters, because the filters grey out what is not available for the dates chosen.
+## Step 2: Fill in Search-Criteria
 
-1. **Area of Interest:** choose the **Polygon** tab.
+Work from top to bottom. Set the dates before the filters, because the filters grey out what is not available for those dates.
 
-   | Box | Enter |
+**Area of Interest:** choose the **Polygon** tab, enter these values, then press the blue pin button and check that the box sits over Chennai. The values already there are for another part of the country.
+
+| Box | Enter |
+|---|---|
+| TL_Lat | 13.20 |
+| TL_Lon | 80.13 |
+| BR_Lat | 12.90 |
+| BR_Lon | 80.35 |
+
+**Date range:** 1 January 2025 to 31 May 2025. January to May are the clearest months. October to December is mostly cloud.
+
+**Filters:**
+
+| Filter | Tick |
+|---|---|
+| Open/Priced | Open_Data |
+| Resolution | 5m - 25m (Medium) |
+| Imaging Spectrum | Optical |
+| Satellite | ResourceSat-2 and ResourceSat-2A only |
+| Sensor Type | LISS4 only |
+| Products | Level-2_GeoreferencedTerrain only |
+| Themes | nothing |
+
+**Satellite-Sensor:** under **OpenData_DirectDownload**, tick the ResourceSat-2 and 2A LISS4 entries. If MX70 and MX23 are both offered, choose MX70, which covers a wider strip. Use **OpenData_OnOrder** only if direct download gives nothing.
+
+Then submit.
+
+## Step 3: Choose the images
+
+1. In **Search-Results**, type `102_64` in the **Filter Results** box. Scenes ending in 102_64 cover Chennai. Scenes ending in 103_64 are mostly sea.
+2. Read the small previews like this:
+
+   | In the preview | Meaning |
    |---|---|
-   | TL_Lat | 13.20 |
-   | TL_Lon | 80.13 |
-   | BR_Lat | 12.90 |
-   | BR_Lon | 80.35 |
+   | Red | Plants. This is normal for these images |
+   | Dark blue or black on the right | Sea |
+   | Small white specks | Small clouds |
+   | White or grey sheets | Heavy cloud, do not use |
 
-   Press the blue pin button and check that the box on the map sits over Chennai.
-2. **Date range:** 1 January 2026 to 31 May 2026. These are the clear months. October to December is mostly cloud.
-3. **Filters:**
+3. One date can have two entries with the same scene number. They are the northern and southern halves, and Chennai needs both.
 
-   | Filter | Tick |
-   |---|---|
-   | Open/Priced | Open_Data |
-   | Resolution | 5m - 25m (Medium) |
-   | Imaging Spectrum | Optical |
-   | Satellite | ResourceSat-2 and ResourceSat-2A only |
-   | Sensor Type | LISS4 only |
-   | Products | Level-2_GeoreferencedTerrain only |
-   | Themes | nothing |
+**What the searches found:**
 
-4. **Satellite-Sensor:** open **OpenData_DirectDownload** and tick the ResourceSat-2 and 2A LISS4 entries. Choose MX70 if there is a choice, because it covers a wider strip than MX23. If nothing is found, use **OpenData_OnOrder** instead.
-5. Submit, open **Search-Results** and look at the small previews. Pick one with **no cloud over the city**. If no single image covers the box, pick two from the same day that cover it together.
-   Chennai is in scenes whose number ends in **102_64**. Scenes ending in 103_64 are mostly sea and hold only a strip of the coast. Previews show plants in red, which is normal. White specks are small clouds.
-6. If every image is cloudy or there are none, try January to May 2025, then 2024.
+| Date | Scene | Verdict |
+|---|---|---|
+| **15 Mar 2025, two entries** | **042910_102_64** | **Use both.** The southern half covers the city up to about 13.1 N and looks almost free of cloud. The northern half covers the rest, and its small clouds sit mostly north of the game area |
+| 14 Feb 2026, two entries | 047684_102_64 | Fallback. The right area, but many small clouds |
+| 2 May 2025, two entries | 043592_102_64 | No. A line of small clouds close to the city |
+| 1 Jul 2025 | 073685_102_64 | No. Heavy cloud |
+| 9 Jan 2026, two entries | 076413_102_64 | No. All cloud |
+| 15 Mar 2026, two entries | 048096_103_64 | No. Mostly sea |
+| 2 May 2026, two entries | 048778_103_64 | No. Mostly sea |
 
-## 3. Download
+These verdicts come from the small previews. The full images will show whether any thin cloud was missed.
 
-1. Add it to the cart, confirm the cart and download.
-2. Images older than three months are prepared on request. ISRO sends an email when they are ready, so check the spam folder too.
-3. You will get a zip file holding `BAND2.tif`, `BAND3.tif`, `BAND4.tif` and `BAND_META.txt`. Leave it zipped.
+## Step 4: Download
 
-## 4. Hand it over
+1. Press the **cart icon** beside each of the two 15-Mar-2025 results. Do not press **Add these products to Cart**, which looks like it adds every result.
+2. Open the **Cart** tab, check that it holds two items dated 15-Mar-2025, and confirm.
+3. Download them. Images older than three months may be prepared first, and ISRO then sends an email. Check the spam folder too.
+4. Keep both files as zips. Each should hold the green, red and near-infrared bands (`BAND2.tif`, `BAND3.tif`, `BAND4.tif`) and a `BAND_META.txt`.
+
+## Step 5: Hand them over
 
 1. Open https://github.com/venkatarangan/flychennai/releases/new
-2. Type the tag `isro-source`, and drag the zip into the box for attaching files. Each file must be under 2 GB.
-3. Tick **Set as a pre-release** and publish. While the repository is private, only people with access to it can see the file.
+2. Enter the tag `isro-source` and drag in both zips. Each file must be under 2 GB.
+3. Tick **Set as a pre-release** and publish. While the repository is private, only people with access to it can see the files.
 4. Say "ISRO image uploaded" in the chat.
 
-The zip can be deleted from GitHub once the game images are made. Only the finished, reduced images are kept in the game.
+Delete the release once the game images are made, and before the repository becomes public. Only the finished, reduced images stay in the game.
 
 ## Credit and terms
 
@@ -64,16 +110,7 @@ Checked against the Bhoonidhi end user licence agreement as supplied on 24 Decem
 | Data of 5 metres and coarser is free and open to registered users | Use LISS-IV (5.8 m) only. Nothing finer than 5 m |
 | It may be published, reproduced, distributed and combined with other data, worldwide and royalty-free | Keep the finished game images in the repository, public or private |
 | Credit must read ISRO-IRS | Show it in the game, the About page and the README |
-| The original data must not be redistributed commercially or commercialised in its original form | Never sell it. Delete the original zip from GitHub once the game images are made |
+| The original data must not be redistributed commercially or commercialised in its original form | Never sell it. Delete the original zips from GitHub once the game images are made |
 | ISRO may change the terms, and gives no warranty | Keep this dated note |
 
-- Download from **Bhoonidhi**, not from Bhuvan. Bhuvan is another ISRO site and its terms do not allow redistribution.
-- Any open-source licence added to this repository covers the code only. The ISRO images stay under ISRO's terms, so say so beside the licence.
-
-LISS-IV records green, red and near-infrared, but not blue. The game takes its fine detail from LISS-IV and its natural colour from Sentinel-2.
-
-## Search notes
-
-January to May 2026 gave eight results. 9 January is all cloud. 15 March and 2 May (103_64) are mostly sea. 14 February (102_64, two scenes) covers the city but has scattered small clouds, so it is the fallback if no clearer image turns up in earlier years.
-
-**Chosen: 15 March 2025, scene 042910_102_64, both entries.** The southern one covers the city up to about 13.1 N and looks almost free of cloud. The northern one covers the rest. Its small clouds sit mostly north of the game area.
+Any open-source licence added to this repository covers the code only. The ISRO images stay under ISRO's terms, so say so beside the licence.

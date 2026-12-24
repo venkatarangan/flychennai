@@ -71,6 +71,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 17. > how about this
    - Screenshot of five ISRO results from 2025. Advice: download both scenes of 15 March 2025 (042910_102_64).
 
+18. > write the update isro instruction markdown for what we did now
+   - Outcome: `docs/ISRO-IMAGES.md` rewritten as one guide with the form values, search results and chosen scenes.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
