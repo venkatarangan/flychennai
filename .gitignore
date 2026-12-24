@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.venv/
+tools/data/cache/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db
+test-results/

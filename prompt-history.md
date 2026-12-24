@@ -1,0 +1,54 @@
+# FlyChennai prompt history
+
+This file records the user's inputs to the FlyChennai project so the project can be restarted in a future session. It is dated 2026-12-24. Personal details (names, emails, account names and session links) are excluded on purpose. The user's wording is quoted verbatim in blockquotes.
+
+## 1. Initial prompt
+
+> Can I ask you to build a flying simulator for me. It is called FlyChennai. Part of my mangoidiots.com games offerings, the dns eventually will be flychennai.mangoidiots.com. I will host it in github as pages. use the most efficient 3d gaming engine for the same. use opus for all the initial design, planning. then use sonnet model to build. use haiku were they will do.
+>
+> I want you to use openstreetmap.org and other public data sources. I want to be able to fly over my city, chennai in a small drone, and be able to look down the city as reasonable height for which data is available. i should be able to turn, increase speed, decrease speed and where possible go up and down. i should be able to control the time of the day in some presets. i should be able to save the game and continue, store the data and trips in local browser. be able to export as a json file and then import. i want to start from marina beach (east) and fly. a reasonable radius of the city is enough.
+>
+> Ask me for any clarifications. store the prompt, and responses from me in a markdown for future reference. dont store any PII even if  i share them to you here.
+>
+> once you built everything and I approve, you can copy the files to my local machine c:\devtemp\flychennai.
+
+## 2. Clarifications
+
+| Question | Options offered | Answer |
+|---|---|---|
+| How much of Chennai should FlyChennai cover? The distances are measured from Marina Beach. | 15 km, recommended (about 580,000 buildings, reaches the airport); 10 km (about 275,000 buildings, no airport); 20 km (about 900,000 buildings, largest download) | 15 km (Recommended) |
+| What should the city look like from the drone? | Hybrid, recommended (satellite colours for the ground, with crisp roads, water, parks and 3D buildings from map data); Stylised model city; Satellite first | Hybrid (Recommended) |
+| Which devices should it work well on? | Desktop and mobile, recommended (keyboard plus on-screen joysticks, automatic detail); Desktop only | Desktop and mobile (Recommended) |
+| Beyond free flight, save/continue, trips and time of day, which extras do you want in the first version? | Landmark discovery; Tamil and English names; Minimap and jump-to; Drone and wind sound | Landmark discovery, Tamil and English names, Minimap and jump-to, Drone and wind sound |
+
+## 3. Messages sent during the work
+
+1. > any reason why openstreetmap is blocked, is it because you are running in the cloud
+   - Outcome: yes, the cloud session could only reach an approved list of hosts.
+2. > I have given full network access now, you can use it if you wish
+   - Outcome: three OpenStreetMap hosts were added to the session's allowed list (overpass-api.de, download.geofabrik.de, www.openstreetmap.org) and approved by the user.
+3. > launch an agent in haiku to give me the prompt I gave, and all my inputs so far as a markdown for me to safe for a future session.
+   - Outcome: this file.
+
+## 4. Requirements at a glance
+
+- Project name: FlyChennai, part of the mangoidiots.com games offerings.
+- Planned domain: flychennai.mangoidiots.com.
+- Hosting: GitHub Pages.
+- Engine: the most efficient 3D gaming engine for the browser.
+- Models: Opus for initial design and planning, Sonnet for building, Haiku for simple tasks.
+- Map data: OpenStreetMap and other public data sources.
+- Area: Chennai, about 15 km around Marina Beach, which is the start point (east coast).
+- Look: hybrid, with satellite-style ground colours, crisp roads, water, parks and 3D buildings from map data.
+- Flight: a small drone that can turn, speed up, slow down, and climb or descend where data allows.
+- Time of day: selectable presets.
+- Saving: save and continue, with data and trips stored in the local browser.
+- Portability: export to a JSON file and import it back.
+- Devices: desktop and mobile (keyboard plus on-screen controls, automatic detail).
+- Extras: landmark discovery, Tamil and English names, minimap with jump-to, drone and wind sound.
+- Delivery: once built and approved, copy the files to c:\devtemp\flychennai on the user's machine.
+- Record keeping: store the prompt and the user's responses in Markdown; do not store personal information.
+
+## 5. To restart in a new session
+
+Paste sections 1 and 2 as the opening message so the clarifying questions do not need to be asked again. First allow the three OpenStreetMap hosts (overpass-api.de, download.geofabrik.de, www.openstreetmap.org) in the session's network settings.

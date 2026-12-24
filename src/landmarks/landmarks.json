@@ -1,0 +1,501 @@
+[
+ {
+  "id": "marina",
+  "en": "Marina Beach",
+  "ta": "மெரினா கடற்கரை",
+  "lon": 80.2836,
+  "lat": 13.0535,
+  "h": 14,
+  "r": 260,
+  "blurb": "The long urban beach on the Bay of Bengal, and where every first flight begins."
+ },
+ {
+  "id": "labour",
+  "en": "Triumph of Labour",
+  "ta": "உழைப்பாளர் சிலை",
+  "lon": 80.28375,
+  "lat": 13.06411,
+  "h": 14,
+  "r": 120,
+  "blurb": "The bronze of four men moving a rock, by Debi Prasad Roy Chowdhury.",
+  "model": "labour",
+  "heading": 90
+ },
+ {
+  "id": "lighthouse",
+  "en": "Chennai Lighthouse",
+  "ta": "கலங்கரை விளக்கம்",
+  "lon": 80.27946,
+  "lat": 13.03975,
+  "h": 54,
+  "r": 170,
+  "blurb": "The red and white lighthouse at the southern end of the Marina.",
+  "model": "lighthouse",
+  "heading": 0,
+  "suppress": [
+   [
+    80.27946,
+    13.03975
+   ],
+   [
+    80.27942,
+    13.0397
+   ]
+  ]
+ },
+ {
+  "id": "vivekanandar",
+  "en": "Vivekanandar Illam",
+  "ta": "விவேகானந்தர் இல்லம்",
+  "lon": 80.28032,
+  "lat": 13.0495,
+  "h": 24,
+  "r": 120,
+  "blurb": "Once the Ice House. Swami Vivekananda stayed here in 1897."
+ },
+ {
+  "id": "mgr",
+  "en": "MGR Memorial",
+  "ta": "எம்.ஜி.ஆர் நினைவிடம்",
+  "lon": 80.28504,
+  "lat": 13.06442,
+  "h": 18,
+  "r": 130,
+  "blurb": "Memorial of actor and chief minister M. G. Ramachandran."
+ },
+ {
+  "id": "anna",
+  "en": "Anna Memorial",
+  "ta": "அண்ணா நினைவிடம்",
+  "lon": 80.28488,
+  "lat": 13.06569,
+  "h": 18,
+  "r": 110,
+  "blurb": "Memorial of chief minister C. N. Annadurai."
+ },
+ {
+  "id": "napier",
+  "en": "Napier Bridge",
+  "ta": "நேப்பியர் பாலம்",
+  "lon": 80.28447,
+  "lat": 13.06877,
+  "h": 24,
+  "r": 140,
+  "blurb": "Bow-shaped arches carry the beach road over the mouth of the Cooum.",
+  "model": "napier"
+ },
+ {
+  "id": "university",
+  "en": "University of Madras",
+  "ta": "சென்னைப் பல்கலைக்கழகம்",
+  "lon": 80.28292,
+  "lat": 13.06509,
+  "h": 36,
+  "r": 130,
+  "blurb": "Senate House, an Indo-Saracenic design by Robert Chisholm."
+ },
+ {
+  "id": "chepauk",
+  "en": "Chepauk Stadium",
+  "ta": "சேப்பாக்கம் மைதானம்",
+  "lon": 80.27921,
+  "lat": 13.06287,
+  "h": 42,
+  "r": 200,
+  "blurb": "M. A. Chidambaram Stadium, home of Chennai cricket.",
+  "model": "stadium",
+  "heading": 0,
+  "suppress": [
+   [
+    80.27921,
+    13.06287
+   ]
+  ]
+ },
+ {
+  "id": "warmemorial",
+  "en": "Victory War Memorial",
+  "ta": "போர் நினைவுச்சின்னம்",
+  "lon": 80.28566,
+  "lat": 13.0735,
+  "h": 18,
+  "r": 110,
+  "blurb": "A ring of pillars honouring soldiers of the world wars.",
+  "model": "warmemorial",
+  "heading": 0,
+  "suppress": [
+   [
+    80.28566,
+    13.0735
+   ]
+  ]
+ },
+ {
+  "id": "fort",
+  "en": "Fort St. George",
+  "ta": "புனித ஜார்ஜ் கோட்டை",
+  "lon": 80.28701,
+  "lat": 13.07975,
+  "h": 50,
+  "r": 240,
+  "blurb": "The 17th-century fort that now houses the state legislature.",
+  "model": "flagstaff",
+  "heading": 90
+ },
+ {
+  "id": "highcourt",
+  "en": "Madras High Court",
+  "ta": "சென்னை உயர் நீதிமன்றம்",
+  "lon": 80.28847,
+  "lat": 13.08764,
+  "h": 58,
+  "r": 200,
+  "blurb": "Red Indo-Saracenic courts whose tallest dome once served as a lighthouse.",
+  "model": "courtdome",
+  "heading": 0
+ },
+ {
+  "id": "central",
+  "en": "Chennai Central",
+  "ta": "சென்னை சென்ட்ரல்",
+  "lon": 80.2755,
+  "lat": 13.0825,
+  "h": 46,
+  "r": 200,
+  "blurb": "The city’s main railway terminus, with its red clock tower.",
+  "model": "clocktower",
+  "heading": 180
+ },
+ {
+  "id": "ripon",
+  "en": "Ripon Building",
+  "ta": "ரிப்பன் மாளிகை",
+  "lon": 80.27158,
+  "lat": 13.08189,
+  "h": 48,
+  "r": 130,
+  "blurb": "The white headquarters of the Greater Chennai Corporation.",
+  "model": "ripon",
+  "heading": 180,
+  "suppress": [
+   [
+    80.27158,
+    13.08189
+   ]
+  ]
+ },
+ {
+  "id": "egmore",
+  "en": "Egmore Station",
+  "ta": "எழும்பூர் ரயில் நிலையம்",
+  "lon": 80.26126,
+  "lat": 13.07775,
+  "h": 30,
+  "r": 200,
+  "blurb": "The Indo-Saracenic station for trains to the south."
+ },
+ {
+  "id": "museum",
+  "en": "Government Museum",
+  "ta": "அரசு அருங்காட்சியகம்",
+  "lon": 80.25705,
+  "lat": 13.0704,
+  "h": 26,
+  "r": 180,
+  "blurb": "Known for its Chola bronzes and the Amaravati marbles."
+ },
+ {
+  "id": "omandurar",
+  "en": "Omandurar Hospital",
+  "ta": "ஓமந்தூரார் மருத்துவமனை",
+  "lon": 80.27403,
+  "lat": 13.06944,
+  "h": 44,
+  "r": 200,
+  "blurb": "Built as a new assembly complex, now a multi-speciality hospital."
+ },
+ {
+  "id": "lic",
+  "en": "LIC Building",
+  "ta": "எல்.ஐ.சி கட்டடம்",
+  "lon": 80.26609,
+  "lat": 13.0642,
+  "h": 62,
+  "r": 150,
+  "blurb": "The Anna Salai tower that was once the tallest building in India.",
+  "model": "lic",
+  "heading": 45,
+  "suppress": [
+   [
+    80.26609,
+    13.0642
+   ]
+  ]
+ },
+ {
+  "id": "spencer",
+  "en": "Spencer Plaza",
+  "ta": "ஸ்பென்சர் பிளாசா",
+  "lon": 80.26108,
+  "lat": 13.06164,
+  "h": 38,
+  "r": 150,
+  "blurb": "The Anna Salai mall on the site of the old Spencer’s store."
+ },
+ {
+  "id": "parthasarathy",
+  "en": "Parthasarathy Temple",
+  "ta": "பார்த்தசாரதி கோயில்",
+  "lon": 80.27645,
+  "lat": 13.05398,
+  "h": 34,
+  "r": 130,
+  "blurb": "An 8th-century Vaishnavite temple in Triplicane.",
+  "model": "gopuram-colour",
+  "heading": 90
+ },
+ {
+  "id": "kapaleeshwarar",
+  "en": "Kapaleeshwarar Temple",
+  "ta": "கபாலீஸ்வரர் கோயில்",
+  "lon": 80.2699,
+  "lat": 13.03368,
+  "h": 46,
+  "r": 150,
+  "blurb": "Mylapore’s Shiva temple, with its painted gopuram and tank.",
+  "model": "gopuram-colour",
+  "heading": 90
+ },
+ {
+  "id": "santhome",
+  "en": "San Thome Basilica",
+  "ta": "சாந்தோம் தேவாலயம்",
+  "lon": 80.2778,
+  "lat": 13.03361,
+  "h": 54,
+  "r": 130,
+  "blurb": "A white neo-Gothic basilica over the tomb of St Thomas.",
+  "model": "santhome",
+  "heading": 90,
+  "suppress": [
+   [
+    80.2778,
+    13.03361
+   ]
+  ]
+ },
+ {
+  "id": "valluvar",
+  "en": "Valluvar Kottam",
+  "ta": "வள்ளுவர் கோட்டம்",
+  "lon": 80.24177,
+  "lat": 13.05375,
+  "h": 46,
+  "r": 170,
+  "blurb": "A stone temple chariot honouring the poet Thiruvalluvar.",
+  "model": "chariot",
+  "heading": 180
+ },
+ {
+  "id": "semmozhi",
+  "en": "Semmozhi Poonga",
+  "ta": "செம்மொழிப் பூங்கா",
+  "lon": 80.25149,
+  "lat": 13.05047,
+  "h": 20,
+  "r": 160,
+  "blurb": "The botanical garden beside the Gemini flyover."
+ },
+ {
+  "id": "tnagar",
+  "en": "T. Nagar, Panagal Park",
+  "ta": "தி. நகர், பனகல் பூங்கா",
+  "lon": 80.233,
+  "lat": 13.04144,
+  "h": 26,
+  "r": 200,
+  "blurb": "The heart of the city’s busiest shopping district."
+ },
+ {
+  "id": "vadapalani",
+  "en": "Vadapalani Murugan Temple",
+  "ta": "வடபழனி முருகன் கோயில்",
+  "lon": 80.21357,
+  "lat": 13.05297,
+  "h": 46,
+  "r": 140,
+  "blurb": "A much-loved Murugan temple in the old film quarter.",
+  "model": "gopuram-colour",
+  "heading": 90
+ },
+ {
+  "id": "cmbt",
+  "en": "Koyambedu Bus Terminus",
+  "ta": "கோயம்பேடு பேருந்து நிலையம்",
+  "lon": 80.20558,
+  "lat": 13.06669,
+  "h": 24,
+  "r": 260,
+  "blurb": "One of Asia’s largest bus stations."
+ },
+ {
+  "id": "annatower",
+  "en": "Anna Nagar Tower",
+  "ta": "அண்ணா நகர் கோபுரம்",
+  "lon": 80.21382,
+  "lat": 13.08633,
+  "h": 50,
+  "r": 150,
+  "blurb": "A spiral viewing tower built for the 1968 trade fair.",
+  "model": "annatower",
+  "heading": 0,
+  "suppress": [
+   [
+    80.21382,
+    13.08633
+   ]
+  ]
+ },
+ {
+  "id": "kathipara",
+  "en": "Kathipara Junction",
+  "ta": "கத்திப்பாரா மேம்பாலம்",
+  "lon": 80.20384,
+  "lat": 13.00769,
+  "h": 26,
+  "r": 240,
+  "blurb": "The cloverleaf interchange at Guindy."
+ },
+ {
+  "id": "mount",
+  "en": "St. Thomas Mount",
+  "ta": "பரங்கிமலை",
+  "lon": 80.19354,
+  "lat": 13.00511,
+  "h": 28,
+  "r": 200,
+  "blurb": "The hill church overlooking the airport, linked by tradition to St Thomas."
+ },
+ {
+  "id": "airport",
+  "en": "Chennai Airport",
+  "ta": "சென்னை விமான நிலையம்",
+  "lon": 80.16538,
+  "lat": 12.9833,
+  "h": 40,
+  "r": 420,
+  "blurb": "Terminals and runways at Meenambakkam and Tirusulam."
+ },
+ {
+  "id": "guindypark",
+  "en": "Guindy National Park",
+  "ta": "கிண்டி தேசியப் பூங்கா",
+  "lon": 80.22761,
+  "lat": 12.99948,
+  "h": 30,
+  "r": 500,
+  "blurb": "A national park inside the city, home to blackbuck and spotted deer."
+ },
+ {
+  "id": "library",
+  "en": "Anna Centenary Library",
+  "ta": "அண்ணா நூற்றாண்டு நூலகம்",
+  "lon": 80.23977,
+  "lat": 13.01701,
+  "h": 52,
+  "r": 150,
+  "blurb": "The nine-storey public library at Kotturpuram."
+ },
+ {
+  "id": "iitm",
+  "en": "IIT Madras",
+  "ta": "ஐ.ஐ.டி மெட்ராஸ்",
+  "lon": 80.23241,
+  "lat": 12.9916,
+  "h": 30,
+  "r": 350,
+  "blurb": "A leafy campus carved out of the Guindy forest."
+ },
+ {
+  "id": "phoenix",
+  "en": "Phoenix Marketcity",
+  "ta": "பீனிக்ஸ் மார்க்கெட்சிட்டி",
+  "lon": 80.21672,
+  "lat": 12.99137,
+  "h": 34,
+  "r": 180,
+  "blurb": "The large mall at Velachery."
+ },
+ {
+  "id": "tidel",
+  "en": "Tidel Park",
+  "ta": "டைடல் பூங்கா",
+  "lon": 80.24938,
+  "lat": 12.98967,
+  "h": 58,
+  "r": 180,
+  "blurb": "The IT park that opened up the Old Mahabalipuram Road corridor."
+ },
+ {
+  "id": "elliots",
+  "en": "Elliot’s Beach",
+  "ta": "எலியட்ஸ் கடற்கரை",
+  "lon": 80.27211,
+  "lat": 12.99942,
+  "h": 14,
+  "r": 220,
+  "blurb": "Besant Nagar’s beach, with the white Schmidt Memorial.",
+  "model": "schmidt",
+  "heading": 90,
+  "suppress": [
+   [
+    80.27211,
+    12.99942
+   ]
+  ]
+ },
+ {
+  "id": "banyan",
+  "en": "Adyar Banyan Tree",
+  "ta": "அடையாறு ஆலமரம்",
+  "lon": 80.26829,
+  "lat": 13.01023,
+  "h": 24,
+  "r": 170,
+  "blurb": "The great banyan in the Theosophical Society gardens.",
+  "model": "banyan",
+  "heading": 0
+ },
+ {
+  "id": "marundeeswarar",
+  "en": "Marundeeswarar Temple",
+  "ta": "மருந்தீஸ்வரர் கோயில்",
+  "lon": 80.25998,
+  "lat": 12.98487,
+  "h": 32,
+  "r": 140,
+  "blurb": "Thiruvanmiyur’s ancient Shiva temple.",
+  "model": "gopuram-colour",
+  "heading": 90
+ },
+ {
+  "id": "kasimedu",
+  "en": "Kasimedu Harbour",
+  "ta": "காசிமேடு மீன்பிடித் துறைமுகம்",
+  "lon": 80.29849,
+  "lat": 13.12839,
+  "h": 18,
+  "r": 300,
+  "blurb": "The fishing harbour of north Chennai."
+ },
+ {
+  "id": "port",
+  "en": "Chennai Port",
+  "ta": "சென்னைத் துறைமுகம்",
+  "lon": 80.29624,
+  "lat": 13.09377,
+  "h": 36,
+  "r": 420,
+  "blurb": "One of the oldest artificial harbours on India’s east coast."
+ }
+]

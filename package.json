@@ -1,0 +1,26 @@
+{
+  "name": "flychennai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FlyChennai - fly a small drone over Chennai in the browser. Part of Mangoidiots games.",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/baloo-thambi-2": "^5.3.1",
+    "@fontsource/mukta-malar": "^5.3.1",
+    "earcut": "^3.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/earcut": "^3.0.0",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

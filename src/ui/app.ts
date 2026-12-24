@@ -1,0 +1,42 @@
+/** What the interface may ask of the game. main.ts implements it. */
+import type { AreaName, FlightState, Landmark, SaveFile, Settings, TimeId } from "../core/types.ts";
+
+export interface MapInfo { image: HTMLImageElement; x0: number; z0: number; size: number }
+
+export interface App {
+  readonly landmarks: Landmark[];
+  readonly map: MapInfo | null;
+  data(): SaveFile;
+  flight(): FlightState;
+  agl(): number;
+  flying(): boolean;
+  trail(): number[];
+  tripDistance(): number;
+  area(x: number, z: number): AreaName | null;
+  placeName(x: number, z: number): string;
+
+  startMarina(): void;
+  continueFlight(): void;
+  jumpTo(l: Landmark): void;
+  endTrip(): void;
+
+  updateSettings(patch: Partial<Settings>): void;
+  setTime(id: TimeId): void;
+  cycleCamera(): void;
+  toggleMute(): void;
+
+  createSave(name: string): void;
+  loadSave(id: string): void;
+  renameSave(id: string, name: string): void;
+  deleteSave(id: string): void;
+  renameTrip(id: string, name: string): void;
+  deleteTrip(id: string): void;
+  flyTripStart(id: string): void;
+
+  exportText(): string;
+  /** Returns an error message, or "" when the data was taken in and saved. */
+  applyImport(data: SaveFile, mode: "merge" | "replace"): string;
+  readImport(text: string): { ok: true; data: SaveFile } | { ok: false; error: string };
+
+  click(): void;
+}
