@@ -253,6 +253,14 @@ dd { margin: 0; }
 .dot.found { background: var(--mango); }
 .pad { padding: 10px 6px; }
 
+/* Controls fade in flight. The sticks still work while they cannot be seen; the one in use shows faintly. */
+.hud > *, .stick, .hold { transition: opacity .2s; }
+.brief { left: 50%; bottom: calc(var(--bottom) + 12px); transform: translateX(-50%); padding: 1px 12px; border-radius: 10px; background: rgb(31 42 58 / .55); font-size: 15px; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; opacity: 0; }
+.bare .hud > *, .bare .stick, .bare .hold { opacity: 0; transition: opacity .6s; }
+.bare .hud > .osm, .bare .hud > .brief { opacity: 1; }
+.bare .stick.live, .bare .hold.down { opacity: .35; }
+.asleep .hud, .asleep .hud *, .asleep .hold:not(.down) { pointer-events: none !important; }
+
 /* Narrow screens */
 @media (max-width: 700px) {
   .start { align-items: flex-end; }

@@ -33,6 +33,8 @@ const DRONE_IDS: DroneId[] = DRONES.map((d) => d.id);
 const SOUND_IDS: SoundId[] = SOUNDS.map((d) => d.id);
 /** A small choice of this browser alone, not part of a save: the nearest-place pointer. */
 export const POINTER_KEY = "flychennai:v1:pointer";
+/** Another choice of this browser alone, as it suits phones and not computers: hiding the controls in flight. */
+export const AUTOHIDE_KEY = "flychennai:v1:autohide";
 
 export const DEFAULTS: Settings = DEFAULT_SETTINGS;
 
@@ -291,6 +293,13 @@ export class SaveStore {
   }
 
   /** On unless switched off. */
+  /** Null until the person has chosen. */
+  get autoHide(): boolean | null {
+    const v = this.read(AUTOHIDE_KEY);
+    return v === "on" ? true : v === "off" ? false : null;
+  }
+  setAutoHide(on: boolean): void { if (this.storage) this.put(AUTOHIDE_KEY, on ? "on" : "off"); }
+
   get pointer(): boolean { return this.read(POINTER_KEY) !== "off"; }
   setPointer(on: boolean): void {
     if (on) this.drop(POINTER_KEY); else if (this.storage) this.put(POINTER_KEY, "off");

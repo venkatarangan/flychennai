@@ -36,6 +36,9 @@ Collections group landmarks by category, with a count found and total, in a menu
 ## Height (2.0.1)
 Above 40 m the following and nose cameras tip down, by up to 0.24 rad at 260 m, so the streets below stay in view. Climb speed grows from 14 m/s near the ground to 36 m/s at 360 m. For trees, buildings and ground sharpness, height counts half as much as distance, so nothing vanishes below a climbing drone. Shadows cover a wider square with height and fade out at its edge. The minimap shows 1.8 km near the ground and up to 4.2 km from the top.
 
+## Hidden controls (2.1.0)
+`src/ui/autohide.ts` holds the rules, without any page code, and `UI.tick` applies them. Controls fade after 5 s without a press, or after 3 s of steering. A tap on the view, or a finger resting there for 0.6 s, brings them back, and that press never works a button. Dragging to look does not. Sticks work while hidden and show faintly in use. Speed, height, the map credit and place cards stay. Nothing fades while a menu, list or tip is open. The choice is kept in this browser under `flychennai:v1:autohide` and is not exported.
+
 ## Imagery
 The ISRO images themselves come in the version after 2. Version 2 ships without `sat.fine`; the support below is built and waits for them.
 

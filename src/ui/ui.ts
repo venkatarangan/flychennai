@@ -1,5 +1,6 @@
 /** Puts the screens together and owns toasts and notices. */
 import type { App } from "./app.ts";
+import { AutoHide, type PressKind } from "./autohide.ts";
 import { Dialogs } from "./dialog.ts";
 import { h, button, ta } from "./dom.ts";
 import { Hud } from "./hud.ts";
@@ -20,6 +21,10 @@ export class UI {
   private root: HTMLElement;
   private found: { title: string; body: string; taText: string }[] = [];
   private foundShowing = false;
+  private fade = new AutoHide();
+  private fadeTold = false;
+  /** Moving between controls with the Tab key, so they must be seen. */
+  private tabbing = false;
 
   constructor(root: HTMLElement, app: App, onModal: (open: boolean, live: boolean) => void) {
     this.app = app;
@@ -40,8 +45,48 @@ export class UI {
     this.touch.el.hidden = true;
     root.prepend(this.start.el, this.hud.el, this.touch.el);
     root.append(this.toasts, this.notice);
+    this.watchPresses();
     if (matchMedia("(pointer: coarse)").matches) this.useTouch();
     else window.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") this.useTouch(); });
+  }
+
+  /** Watches every press, before anything handles it, to know when the controls are not needed. */
+  private watchPresses(): void {
+    const kind = (t: Element): PressKind | null =>
+      t.closest(".toast") ? null : t.closest(".stick, .hold") ? "fly" : this.root.contains(t) && t !== this.root ? "control" : "view";
+    const on = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void) => window.addEventListener(type, fn, { capture: true, passive: true });
+    on("pointerdown", (e) => {
+      this.tabbing = false;
+      const k = e.target instanceof Element ? kind(e.target) : "view";
+      if (k) this.fade.press(e.pointerId, k, e.clientX, e.clientY, performance.now());
+    });
+    on("pointermove", (e) => {
+      // A mouse moved with no button down is someone looking for a control.
+      if (e.pointerType === "mouse" && !e.buttons) this.fade.show(performance.now());
+      else this.fade.move(e.pointerId, e.clientX, e.clientY);
+    });
+    for (const type of ["pointerup", "pointercancel"] as const) on(type, (e) => this.fade.lift(e.pointerId, performance.now()));
+    on("keydown", (e) => {
+      if (e.key === "Tab") this.tabbing = true;
+      else if (e.key === "Escape") this.tabbing = false;
+    });
+    on("blur", (e) => { if (e.target === window) this.fade.clear(); });
+  }
+
+  /** Called on every frame of a flight. */
+  tick(now: number): void {
+    const { hud, root, fade } = this;
+    const busy = this.dialogs.isOpen || hud.panelOpen || hud.hintOpen || (this.tabbing && hud.el.contains(document.activeElement));
+    fade.tick(now, this.app.autoHideOn(), busy);
+    if (hud.bare !== fade.hidden) {
+      hud.bare = fade.hidden;
+      root.classList.toggle("bare", fade.hidden);
+      if (fade.hidden && this.isTouch && !this.fadeTold) {
+        this.fadeTold = true;
+        this.toast("Tap the view to show the controls", "", "", 2.5);
+      }
+    }
+    root.classList.toggle("asleep", fade.asleep(now));
   }
 
   get isTouch(): boolean { return this.root.classList.contains("is-touch"); }

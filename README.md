@@ -54,6 +54,7 @@ Touch screens:
 
 - Speed panel: drag the slider, or tap Slow, Cruise or Fast.
 - Drone and Sound buttons on the same panel: change the drone or the sound while you fly. They are there on a computer too.
+- Hidden controls: they fade away while you fly, so more of the city shows. Tap the view to bring them back. Both sticks still work while hidden. Settings has a switch for this, on for phones and tablets and off for computers.
 - Place card: it goes after a few seconds. Press and hold it to keep reading.
 - Left stick: turn and change speed.
 - Boost and Stop: hold to go faster, or to hover.

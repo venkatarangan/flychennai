@@ -95,6 +95,11 @@ This file records the user's inputs to the FlyChennai project so the project can
 25. > Do a fix. Once I fly over a place the details of the place card appears for too long, show it only for a few seconds, if I press and hold on it it can keep showing. And on the control card where you have joy stick give the option to change the drone designs and sound change. Also when I change the altitude the visual below is not changing correctly.
    - Outcome (2.0.1): the card shows for 3.5 seconds and stays while held. Drone and Sound buttons on the speed panel. The camera tips down with height, climbing is faster high up, trees no longer vanish, shadows have no hard edge, and the minimap widens with height.
 
+26. > Can you add a feature to hide all controls when flying after some time so that more of the view can be seen in mobile. How do you propose to do
+27. > Even when my finger is navigating other controls can fade away. Come back when I press elsewhere. What do you suggest
+28. > Go ahead.
+   - Outcome (2.1.0): on phones and tablets the controls fade after 5 seconds, or after 3 seconds of steering. A tap on the view brings them back. Both sticks work while hidden. A switch in Settings turns it off.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

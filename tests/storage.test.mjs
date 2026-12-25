@@ -229,3 +229,12 @@ test("the nearest-place pointer choice stays in this browser and defaults to on"
   assert.equal(store.pointer, true);
   assert.equal(new S.SaveStore(null, known).pointer, true);
 });
+
+test("hiding the controls has no stored choice until one is made", () => {
+  const store = new S.SaveStore(new Mem(), known);
+  assert.equal(store.autoHide, null);
+  store.setAutoHide(false);
+  assert.equal(store.autoHide, false);
+  store.setAutoHide(true);
+  assert.equal(store.autoHide, true);
+});

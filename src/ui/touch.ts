@@ -47,12 +47,14 @@ export class TouchControls {
     const end = (e?: PointerEvent) => {
       if (e && e.pointerId !== id) return;
       id = -1;
+      base.classList.remove("live");
       set(0, 0);
     };
     base.addEventListener("pointerdown", (e) => {
       if (id !== -1) return;
       e.preventDefault();
       id = e.pointerId;
+      base.classList.add("live");
       base.setPointerCapture(id);
       move(e);
     });

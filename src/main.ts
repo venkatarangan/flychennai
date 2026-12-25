@@ -123,6 +123,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   let timeChanged = 0;
   let shownDrone = "", shownSound = "", soundTime = "";
   let pointer = store.pointer;
+  let autoHide = store.autoHide;
   let wasNearEdge = false;
   let writeWarned = false;
   let saveTimer = 0;
@@ -285,6 +286,8 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     get isro() { return isro; },
     pointerOn: () => pointer,
     setPointer: (on) => { pointer = on; store.setPointer(on); },
+    autoHideOn: () => autoHide ?? (coarse || ui.isTouch),
+    setAutoHide: (on) => { autoHide = on; store.setAutoHide(on); },
     setSpeed: (v) => { drone.setTargetSpeed(v); },
     area,
     placeName,
@@ -488,6 +491,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
       world.update(dt, camera, focus);
     } else {
       const controls = input.read(dt);
+      ui.tick(now);
       if (!ui.dialogs.isOpen) {
         drone.update(dt, controls, heights);
         const s = drone.state;

@@ -283,7 +283,8 @@ export class Menu {
           check("Sound", !s.muted, (v) => app.updateSettings({ muted: !v })),
           h("label", { class: "field" }, h("span", {}, "Volume"), volume),
           check("Swap up and down controls", s.invertClimb, (v) => app.updateSettings({ invertClimb: v })),
-          check("Point to the nearest place to find", app.pointerOn(), (v) => app.setPointer(v)));
+          check("Point to the nearest place to find", app.pointerOn(), (v) => app.setPointer(v)),
+          check("Hide controls while flying", app.autoHideOn(), (v) => app.setAutoHide(v)));
       },
     };
   }
@@ -396,7 +397,8 @@ export class Menu {
             h("dt", {}, "Speed panel"), h("dd", {}, "Drag the slider, or tap Stop, Slow, Cruise or Fast"),
             h("dt", {}, "Left stick"), h("dd", {}, "Up and down for speed, sideways to turn"),
             h("dt", {}, "Right stick"), h("dd", {}, "Up and down to climb or descend, sideways to look"),
-            h("dt", {}, "Boost and Stop"), h("dd", {}, "Hold to go fast, or to hover")));
+            h("dt", {}, "Boost and Stop"), h("dd", {}, "Hold to go fast, or to hover"),
+            h("dt", {}, "Hidden controls"), h("dd", {}, "They fade while you fly. Tap the view to bring them back. The sticks still work while hidden. You can turn this off in Settings.")));
       },
     };
   }

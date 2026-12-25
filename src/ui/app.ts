@@ -16,6 +16,9 @@ export interface App {
   readonly isro: boolean;
   pointerOn(): boolean;
   setPointer(on: boolean): void;
+  /** Whether the controls fade away in flight. */
+  autoHideOn(): boolean;
+  setAutoHide(on: boolean): void;
   area(x: number, z: number): AreaName | null;
   placeName(x: number, z: number): string;
 

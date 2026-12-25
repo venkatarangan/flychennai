@@ -27,6 +27,10 @@ export class Hud {
   private nearText = h("span", { class: "name" });
   private nearFar = h("span", { class: "far" });
   private credit = h("div", { class: "osm" }, "\u00a9 OpenStreetMap contributors");
+  /** All that is left of the panel while the controls are hidden. */
+  private brief = h("div", { class: "brief", "aria-hidden": "true" });
+  /** Set while the controls are hidden, to save drawing them. */
+  bare = false;
   private areaEn = h("span", { class: "en" });
   private areaTa = ta("", "ta");
   private heading = h("span", { class: "heading" });
@@ -111,6 +115,7 @@ export class Hud {
         this.kit.drone.panel, this.kit.sound.panel),
       h("div", { class: "minimap" }, this.miniButton, this.north),
       this.hintBox,
+      this.brief,
       this.credit);
     // So that Space brakes and the arrows steer, instead of working the last control used.
     const letGo = () => (document.activeElement as HTMLElement | null)?.blur();
@@ -153,6 +158,7 @@ export class Hud {
     show("sound", "Sound", sound, SOUNDS.find((d) => d.id === sound)?.en ?? "");
   }
 
+  get hintOpen(): boolean { return !this.hintBox.hidden; }
   get panelOpen(): boolean { return !this.timePanel.hidden || !this.kit.drone.panel.hidden || !this.kit.sound.panel.hidden; }
   closePanels(): void { this.toggleTime(false); this.toggleKit(null); }
 
@@ -216,6 +222,8 @@ export class Hud {
     const f = this.app.flight();
     this.speed.textContent = String(Math.round(f.speed * 3.6));
     this.alt.textContent = String(Math.max(0, Math.round(this.app.agl())));
+    this.brief.textContent = `${this.speed.textContent} km/h \u00b7 ${this.alt.textContent} m`;
+    if (this.bare) return;
     this.showSet();
     this.showNearest(f.x, f.z, f.heading);
 
