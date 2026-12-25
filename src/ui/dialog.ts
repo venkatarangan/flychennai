@@ -4,6 +4,10 @@ import { h, iconButton } from "./dom.ts";
 export interface Page {
   title: string;
   wide?: boolean;
+  /** Two columns where the screen has room. */
+  roomy?: boolean;
+  /** Shown in the top bar beside the title. */
+  mark?: HTMLElement;
   /** Sound keeps playing while this page is open. */
   live?: boolean;
   render(body: HTMLElement): void | (() => void);
@@ -18,6 +22,7 @@ export class Dialogs {
   private title: HTMLHeadingElement;
   private body: HTMLDivElement;
   private back: HTMLButtonElement;
+  private mark = h("div", { class: "mark" });
   private onChange: (open: boolean, live: boolean) => void;
 
   constructor(parent: HTMLElement, onChange: (open: boolean, live: boolean) => void) {
@@ -26,7 +31,7 @@ export class Dialogs {
     this.title = h("h2", { id: "dialog-title" });
     this.body = h("div", { class: "dialog-body" });
     this.panel = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dialog-title", tabindex: "-1" },
-      h("header", {}, this.back, this.title, iconButton("close", "Close", () => this.close())), this.body);
+      h("header", {}, this.back, this.title, this.mark, iconButton("close", "Close", () => this.close())), this.body);
     this.root = h("div", { class: "scrim", hidden: true }, this.panel);
     this.root.addEventListener("pointerdown", (e) => { if (e.target === this.root) this.close(); });
     parent.append(this.root);
@@ -75,8 +80,10 @@ export class Dialogs {
     this.cleanup?.();
     this.body.replaceChildren();
     this.title.textContent = page.title;
+    this.mark.replaceChildren(...(page.mark ? [page.mark] : []));
     this.back.hidden = this.stack.length < 2;
     this.panel.classList.toggle("wide", !!page.wide);
+    this.panel.classList.toggle("roomy", !!page.roomy);
     this.root.hidden = false;
     this.onChange(true, !!page.live);
     this.cleanup = page.render(this.body);

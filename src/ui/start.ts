@@ -30,7 +30,7 @@ export class StartScreen {
         h("div", { class: "start-action" }, this.progress, this.buttons),
         h("footer", {},
           h("a", { href: "https://mangoidiots.com/", target: "_blank", rel: "noopener" }, h("img", { src: logo, alt: "Mangoidiots.com" })),
-          h("div", {}, h("span", { class: "quiet" }, `Version ${VERSION}`), button("Data credits", () => go.about(), "link")))));
+          h("div", {}, h("span", { class: "quiet" }, `Version ${VERSION}`), button("About and credits", () => go.about(), "link")))));
   }
 
   setProgress(fraction: number, label: string): void {

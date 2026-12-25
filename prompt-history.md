@@ -128,6 +128,14 @@ This file records the user's inputs to the FlyChennai project so the project can
    - Pages was switched on by the owner. The deploy workflow was then run and finished green: version 2.4.0 is published.
 42. > Publish when I say
    - New versions go to GitHub and the private preview first. The deploy workflow is run only when the owner asks.
+43. > give me a full download
+   - Sent as a zip: code, map data, documents and the built website.
+44. > everything looks good. can you organize the settings screen to be grouped into neat categories for easier access. also put a mangoidiots logo at the settings screen and the about has to be a separate item for easier spotting.
+   - Outcome (2.5.0): five groups (City view, Names over the city, Flying, Drone and sound, On the screen), the logo in the top bar of Settings, and About as its own row in the menu and in Settings.
+45. > once done publish.
+   - Version 2.5.0 published to the website.
+46. > then can you work on a new version v3.0 separate from the current for me to test with the isro maps, only if I like and after my approval it can be published. if I dont like it can be deleted. also while you are building the v3.0, the current version should not be disturbed and should be available for everyone without any breakage or code confusion.
+   - Version 3.0 is built on the branch `v3-isro` with its own private preview. `main` stays the live version. Publish only after approval; otherwise delete the branch.
 
 ## 4. Requirements at a glance
 

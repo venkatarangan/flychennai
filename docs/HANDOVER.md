@@ -1,6 +1,6 @@
 # FlyChennai handover
 
-Use this to continue the work on another PC, or in a new Claude session. It is written for version 2.4.0.
+Use this to continue the work on another PC, or in a new Claude session. It is written for version 2.5.0.
 
 ## Where things stand
 
@@ -8,7 +8,7 @@ Use this to continue the work on another PC, or in a new Claude session. It is w
 |---|---|
 | Version 1 | Finished and approved. It is commit `917de01`. |
 | Version 2 | Published. |
-| Website | Published with GitHub Actions on 25 December 2026, version 2.4.0. The custom domain in GitHub is `flychennai.mangoidiots.com`. Later versions go live only when the workflow is run again, and the owner decides when. |
+| Website | Published with GitHub Actions on 25 December 2026, version 2.5.0. The custom domain in GitHub is `flychennai.mangoidiots.com`. Later versions go live only when the workflow is run again, and the owner decides when. |
 | ISRO images | Uploaded to the GitHub release `isro-source`. Not used in the game yet. Planned for the next version. |
 
 Everything needed is in the GitHub repository. Nothing has to be copied from the old PC.

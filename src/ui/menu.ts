@@ -66,7 +66,6 @@ export class Menu {
           item("Export my data", () => this.go(this.exportPage())),
           item("Import a save", () => this.go(this.importPage())),
           item("Controls", () => this.go(this.help())),
-          item("About and credits", () => this.go(this.about())),
           item("Start again at Marina", () => { app.startMarina(); this.dialogs.close(); })),
           h("div", { class: "trip-now" },
             h("span", {}, app.tripDistance() > 0 ? `This trip: ${km(app.tripDistance())}` : "A trip starts when you move."),
@@ -75,9 +74,22 @@ export class Menu {
               app.endTrip();
               this.notify(long ? "Trip saved to My trips." : "That trip was under 100 m, so it was not kept.");
               this.dialogs.refresh();
-            })));
+            })),
+          this.aboutRow());
       },
     };
+  }
+
+  /** A full-width row that leads to another page. */
+  private link(label: string, action: string, act: () => void, picture?: HTMLElement): HTMLElement {
+    return h("button", { type: "button", class: "link-row", onclick: act }, picture, h("span", { class: "grow" }, label), action && h("span", { class: "quiet small" }, action), icon("next"));
+  }
+
+  /** About stands apart from the other choices, so it is easy to find. */
+  private aboutRow(): HTMLElement {
+    const row = this.link("About FlyChennai and credits", "", () => this.go(this.about()), h("img", { src: brand, alt: "" }));
+    row.classList.add("about-row");
+    return row;
   }
 
   saves(): Page {
@@ -268,6 +280,8 @@ export class Menu {
   settings(): Page {
     return {
       title: "Settings",
+      roomy: true,
+      mark: h("a", { href: "https://mangoidiots.com/", target: "_blank", rel: "noopener" }, h("img", { src: logo, alt: "Mangoidiots.com" })),
       render: (body) => {
         const app = this.app;
         const s = app.data().settings;
@@ -280,22 +294,33 @@ export class Menu {
           return h("label", { class: "field check" }, el, h("span", {}, label));
         };
         const d = app.display();
-        const steer = check("Hide them while steering too", d.steer, (v) => app.setDisplay({ steer: v }));
+        const steer = check("Hide while steering too", d.steer, (v) => app.setDisplay({ steer: v }));
         steer.hidden = !d.hide;
         const volume = h("input", { type: "range", min: 0, max: 1, step: 0.05, value: s.volume, oninput: () => app.updateSettings({ volume: Number(volume.value) }) });
-        body.append(
-          select("Time of day", s.time, TIME_PRESETS.map((t) => [t.id, `${t.en} (${t.ta})`]), (v) => app.setTime(v as SaveFile["settings"]["time"])),
-          select("Picture quality", s.quality, [["auto", "Automatic"], ["low", "Low, for older phones"], ["medium", "Medium"], ["high", "High"]], (v) => app.updateSettings({ quality: v as QualityId })),
-          select("Place names", s.labels, [["both", "Tamil and English"], ["ta", "Tamil"], ["en", "English"]], (v) => app.updateSettings({ labels: v as LabelLanguage })),
-          check("Show place names over the city", s.showLabels, (v) => app.updateSettings({ showLabels: v })),
-          select("Road names", d.roads, [["all", "All roads"], ["main", "Main roads only"], ["off", "Do not show"]], (v) => app.setDisplay({ roads: v as RoadNamesChoice })),
-          check("Sound", !s.muted, (v) => app.updateSettings({ muted: !v })),
-          h("label", { class: "field" }, h("span", {}, "Volume"), volume),
-          check("Swap up and down controls", s.invertClimb, (v) => app.updateSettings({ invertClimb: v })),
-          check("Point to the nearest place to find", app.pointerOn(), (v) => app.setPointer(v)),
-          select("Hide controls while flying", String(d.hide), HIDE_SECONDS.map((n) => [String(n), n ? `After ${n} seconds` : "Never"]), (v) => { app.setDisplay({ hide: Number(v) }); steer.hidden = v === "0"; }),
-          steer,
-          select("Place cards stay for", String(d.card), CARD_SECONDS.map((n) => [String(n), n ? `${n} seconds` : "Do not show"]), (v) => app.setDisplay({ card: Number(v) })));
+        const group = (title: string, ...rows: HTMLElement[]) => h("section", { class: "group" }, h("h3", {}, title), ...rows);
+        const drone = DRONES.find((x) => x.id === s.drone)?.en ?? "", sound = SOUNDS.find((x) => x.id === s.sound)?.en ?? "";
+        body.append(h("div", { class: "groups" }, h("div", {},
+          group("City view",
+            select("Time of day", s.time, TIME_PRESETS.map((t) => [t.id, `${t.en} (${t.ta})`]), (v) => app.setTime(v as SaveFile["settings"]["time"])),
+            select("Picture quality", s.quality, [["auto", "Automatic"], ["low", "Low, for older phones"], ["medium", "Medium"], ["high", "High"]], (v) => app.updateSettings({ quality: v as QualityId }))),
+          group("Names over the city",
+            check("Show place names", s.showLabels, (v) => app.updateSettings({ showLabels: v })),
+            select("Language", s.labels, [["both", "Tamil and English"], ["ta", "Tamil"], ["en", "English"]], (v) => app.updateSettings({ labels: v as LabelLanguage })),
+            select("Road names", d.roads, [["all", "All roads"], ["main", "Main roads only"], ["off", "Do not show"]], (v) => app.setDisplay({ roads: v as RoadNamesChoice }))),
+          group("Flying",
+            check("Swap up and down controls", s.invertClimb, (v) => app.updateSettings({ invertClimb: v })),
+            check("Point to the nearest place to find", app.pointerOn(), (v) => app.setPointer(v)))),
+          h("div", {},
+          group("Drone and sound",
+            this.link(`${drone}, ${sound}`, "Change", () => this.go(this.choices())),
+            check("Sound", !s.muted, (v) => app.updateSettings({ muted: !v })),
+            h("label", { class: "field" }, h("span", {}, "Volume"), volume)),
+          group("On the screen",
+            select("Hide controls", String(d.hide), HIDE_SECONDS.map((n) => [String(n), n ? `After ${n} seconds` : "Never"]), (v) => { app.setDisplay({ hide: Number(v) }); steer.hidden = v === "0"; }),
+            steer,
+            select("Place cards stay", String(d.card), CARD_SECONDS.map((n) => [String(n), n ? `${n} seconds` : "Do not show"]), (v) => app.setDisplay({ card: Number(v) }))))),
+          this.aboutRow(),
+          h("p", { class: "quiet small version" }, `Version ${VERSION}`));
       },
     };
   }
