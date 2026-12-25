@@ -126,6 +126,8 @@ This file records the user's inputs to the FlyChennai project so the project can
    - Outcome (2.4.0): search button first in the top row; places, areas and roads; flight at cruise speed that stops there.
 41. > github actions published.
    - Pages was switched on by the owner. The deploy workflow was then run and finished green: version 2.4.0 is published.
+42. > Publish when I say
+   - New versions go to GitHub and the private preview first. The deploy workflow is run only when the owner asks.
 
 ## 4. Requirements at a glance
 
