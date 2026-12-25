@@ -6,7 +6,7 @@ Use this to continue the work on another PC, or in a new Claude session. It is w
 
 | Item | Status |
 |---|---|
-| Version 1 | Finished and approved. It is commit `80bcef8`. |
+| Version 1 | Finished and approved. It is commit `917de01`. |
 | Version 2 | Built and tested by Claude. Waiting for the owner's own testing. |
 | Website | Not published. GitHub Pages is off. |
 | ISRO images | Uploaded to the GitHub release `isro-source`. Not used in the game yet. Planned for the next version. |

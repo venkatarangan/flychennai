@@ -84,7 +84,10 @@ This file records the user's inputs to the FlyChennai project so the project can
    - Answer: a CNAME record from `flychennai` to the account's github.io address, proxy off (DNS only), added after the domain is entered in GitHub Pages. Steps are in the README.
 
 22. > once everything is ready, you can publish it. ensure there are no pii of mine anywhere in github entirely in this repo.
-   - Checked: all files and their history, commit authors, commit messages, images, release text, and the text files in the ISRO zips. Only the first commit, made on GitHub, carries a personal name; asked whether to remove it.
+   - Checked: all files and their history, commit authors, commit messages, images, release text, and the text files in the ISRO zips. Only the first commit, made on GitHub, carried a personal name.
+
+23. > Remove my name
+   - Outcome: the commit history on `main` was rewritten without the personal name. No files changed, but every commit has a new ID, so older copies of the repository must be downloaded again.
 
 ## 4. Requirements at a glance
 
