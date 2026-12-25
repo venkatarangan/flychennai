@@ -11,7 +11,7 @@ export abstract class Style {
   private readonly sources: AudioScheduledSourceNode[] = [];
   private readonly nodes: AudioNode[] = [];
 
-  constructor(protected env: Env, level: number, /** Surf and animals under this style. */ readonly ambience: number) {
+  constructor(protected env: Env, level: number, /** Level of surf, animals and bells with this style; 0 keeps them silent. */ readonly ambience: number) {
     const { ctx } = env;
     this.trim = gain(ctx, level, env.bed);
     this.out = gain(ctx, 0, this.trim);

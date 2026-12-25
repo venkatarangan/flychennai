@@ -8,8 +8,8 @@ import { RagaStyle } from "./raga.ts";
 import type { Style } from "./style.ts";
 import { type Ctl, type Env, filter, gain, noiseBuffer, reverbImpulse } from "./util.ts";
 
-/** Seconds to fade from one style to another. */
-const CROSSFADE = 1.5;
+/** Seconds for the old style to go and the new one to come: short, but without a click. */
+const CROSSFADE = 0.4;
 /** Events are scheduled this far ahead of the audio clock. */
 const AHEAD = 0.4;
 /** Seconds between parameter updates; the ramps smooth the steps. */
@@ -131,7 +131,8 @@ export class Sound {
     const t = ctx.currentTime;
     if (t - this.lastStep >= STEP * 0.9) this.control(t);
     e.style.schedule(t, t + AHEAD, this.ctl, this.time);
-    e.ambience.schedule(t, t + AHEAD, this.ctl, this.time);
+    // Surf, birds, crickets and bells belong to the breeze alone.
+    if (e.style.ambience > 0) e.ambience.schedule(t, t + AHEAD, this.ctl, this.time);
   }
 
   private control(t: number): void {

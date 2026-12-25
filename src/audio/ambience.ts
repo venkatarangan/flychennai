@@ -26,17 +26,17 @@ export class Ambience {
     this.surfOut = gain(ctx, level, env.bed);
     this.critterOut = gain(ctx, level, env.events);
     this.critterOut.connect(gain(ctx, 0.5, env.wet));
-    this.bellOut = gain(ctx, 1, env.events);
+    this.bellOut = gain(ctx, level, env.events);
     this.bellOut.connect(gain(ctx, 1.4, env.wet));
     this.surf = gain(ctx, 0, this.surfOut);
     this.surfTone = filter(ctx, "lowpass", 520, -3, this.surf);
     noise(ctx, env.pink, this.surfTone, 0.67);
   }
 
-  /** How loud surf and animals are under the current style; glides there over about a second and a half. */
+  /** How loud all of it is with the current style; there in about a third of a second. */
   setLevel(level: number): void {
     const t = this.env.ctx.currentTime;
-    for (const g of [this.surfOut.gain, this.critterOut.gain]) g.setTargetAtTime(level, t, 0.4);
+    for (const g of [this.surfOut.gain, this.critterOut.gain, this.bellOut.gain]) g.setTargetAtTime(level, t, 0.1);
   }
 
   control(t: number, c: Ctl): void {

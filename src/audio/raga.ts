@@ -33,8 +33,6 @@ export class RagaStyle extends Style {
   private droneTone: BiquadFilterNode;
   private pad: GainNode;
   private padTone: BiquadFilterNode;
-  private air: GainNode;
-  private airTone: BiquadFilterNode;
   private lead: GainNode;
   private leadSend: GainNode;
   private stroke = 0;
@@ -45,10 +43,9 @@ export class RagaStyle extends Style {
   private length = 0;
   private legato = false;
   private breathe = new Drift(5, 11);
-  private gust = new Drift(3.5, 8);
 
   constructor(env: Env) {
-    super(env, db(3.4), 0.45);
+    super(env, db(3.4), 0);
     const { ctx } = env;
     const many: number[] = [];
     for (let n = 1; n <= 24; n++) many.push(Math.pow(n, -0.85) * (n % 7 === 0 ? 0.4 : 1));
@@ -72,17 +69,12 @@ export class RagaStyle extends Style {
       this.play(o);
     }
 
-    this.air = this.keep(gain(ctx, 0.09, this.out));
-    this.airTone = this.keep(filter(ctx, "lowpass", 700, -4, this.air));
-    const low = this.keep(filter(ctx, "highpass", 180, -3, this.airTone));
-    this.play(noise(ctx, env.pink, this.keep(filter(ctx, "lowpass", 2800, -3, low)), 0.94));
-
     this.lead = this.keep(gain(ctx, 1, this.out));
     this.leadSend = this.keep(gain(ctx, 0.8, this.send));
   }
 
   control(t: number, c: Ctl, time: TimeId): void {
-    const b = this.breathe.at(t), g = this.gust.at(t);
+    const b = this.breathe.at(t);
     const lift = Math.max(0, c.climb);
     const dark = time === "night" ? 0.75 : time === "dawn" || time === "dusk" ? 0.88 : time === "noon" ? 1.15 : 1;
     const set = (p: AudioParam, v: number, tau = 0.4) => p.setTargetAtTime(v, t, tau);
@@ -90,8 +82,6 @@ export class RagaStyle extends Style {
     set(this.drone.gain, db(2 * (b - 0.5) + 1.5 * c.speed + lift - c.night));
     set(this.pad.gain, 0.012 * db(7 * (b - 0.5) + 4 * c.speed + 2 * c.climb));
     set(this.padTone.frequency, (330 + 500 * c.speed + 250 * lift) * dark);
-    set(this.air.gain, 0.08 * db(8 * (g - 0.5) + 8.5 * c.speed + 5 * c.height + 2 * lift - 2 * c.night));
-    set(this.airTone.frequency, (520 + 600 * c.speed + 350 * c.height + 200 * g + 150 * c.climb) * dark);
     // Higher up, the notes hang longer in the air.
     set(this.leadSend.gain, 0.7 + 0.9 * c.height + 0.3 * c.night);
   }

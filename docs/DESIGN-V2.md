@@ -20,9 +20,9 @@ All readable from behind and above (the chase camera), lit at night.
 ## Sound (`src/audio/Sound.ts`)
 `setStyle(id)`, `update(state, agl, input, night, place)` where `place = { coast, green, temple }`, each 0..1. Everything is synthesised. It must never loop audibly: noise of 10 s or more, several slow unrelated modulators, sparse random events.
 - **breeze** (default): soft wind with gusts, rotors barely there, waves breaking near the coast, birds over parks by day, crickets at night.
-- **hum**: warm, quiet rotors that lean gently with speed and climb, light air.
-- **raga**: tanpura-like drone (Sa, Pa, upper Sa) with slow, sparse plucked or flute-like notes from a pentatonic raga that suits the hour (Bhupali morning and day, Hamsadhwani evening, Malkauns-like at night), over soft air. Original phrases generated at random, never a known tune.
-Styles crossfade in about 1.5 s. No harsh band above 4 kHz, no sudden jumps, peak below -6 dBFS at full volume.
+- **hum**: warm, quiet rotors that lean gently with speed and climb, and nothing else.
+- **raga**: tanpura-like drone (Sa, Pa, upper Sa) with slow, sparse plucked or flute-like notes from a pentatonic raga that suits the hour (Bhupali morning and day, Hamsadhwani evening, Malkauns-like at night), and nothing else. Original phrases generated at random, never a known tune.
+Only one style is ever heard: the change takes 0.4 s, and the shared layer of surf, birds, crickets and temple bells (`Ambience`) plays with the breeze alone (`Style.ambience`, 0 for the others). No harsh band above 4 kHz, no sudden jumps, peak below -6 dBFS at full volume.
 
 ## Speed control
 - On screen: a slider for the set speed from 0 to 144 km/h with buttons Slow, Cruise, Fast and Stop. It shows set and actual speed. Works by mouse, touch and keyboard.
