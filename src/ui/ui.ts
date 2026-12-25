@@ -3,7 +3,7 @@ import type { App } from "./app.ts";
 import type { Landmark } from "../core/types.ts";
 import { AutoHide, type PressKind } from "./autohide.ts";
 import { Dialogs } from "./dialog.ts";
-import { h, button, ta } from "./dom.ts";
+import { h, button, icon, ta } from "./dom.ts";
 import { Hud } from "./hud.ts";
 import { mapPage } from "./mapscreen.ts";
 import { placePage } from "./place.ts";
@@ -139,20 +139,34 @@ export class UI {
     };
     // Shorter while others wait their turn.
     closeIn(this.app.display().card * (this.found.length ? 700 : 1000));
-    // Press and hold opens the place, with more to read and links to share. A card for several places just stays up.
-    let hold = 0;
+    // A tap opens the place, with more to read and links to share. So does holding the card. One for several places just stays up while held.
+    const place = next.place;
+    let hold = 0, opened = false;
+    const open = () => {
+      if (!place || opened) return;
+      opened = true;
+      clearTimeout(hold);
+      closeIn(0);
+      this.openPlace(place);
+    };
+    if (place) {
+      card.append(h("button", { type: "button", class: "more", "aria-label": `More about ${place.en}` }, "More", icon("next")));
+      card.addEventListener("click", open);
+      // A mouse resting on the card is someone reading it.
+      card.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") clearTimeout(timer); });
+      card.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !opened) closeIn(1000); });
+    }
     card.addEventListener("pointerdown", (e) => {
       clearTimeout(timer);
       card.classList.add("held");
-      const place = next.place;
-      if (place) hold = window.setTimeout(() => { closeIn(0); this.openPlace(place); }, 500);
+      if (place) hold = window.setTimeout(open, 500);
       try { card.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     });
     const letGo = () => {
       if (!card.classList.contains("held")) return;
       card.classList.remove("held");
       clearTimeout(hold);
-      closeIn(1000);
+      if (!opened) closeIn(1000);
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) card.addEventListener(type, letGo);
     card.addEventListener("contextmenu", (e) => e.preventDefault());

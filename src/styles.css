@@ -159,6 +159,10 @@ a.btn { color: inherit; text-decoration: none; text-align: center; }
 .toast strong { font: 700 18px/1.5 var(--title); }
 .toast span { font-size: 15px; white-space: pre-line; }
 .toast.found { pointer-events: auto; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.toast.found { position: relative; }
+.toast.found:has(.more) strong { padding-right: 76px; }
+.toast .more { position: absolute; top: 6px; right: 8px; display: flex; align-items: center; min-height: 32px; padding: 0 6px 0 12px; border: 0; border-radius: 16px; background: #eef1f6; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.toast .more .icon, .toast .more svg { display: block; width: 18px; height: 18px; }
 .toast.held { border-left-color: var(--ink); }
 .modal .toasts { top: auto; bottom: var(--bottom); }
 .ta-line { display: block; line-height: 1.55; }

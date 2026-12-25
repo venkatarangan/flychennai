@@ -117,6 +117,8 @@ This file records the user's inputs to the FlyChennai project so the project can
 
 37. > Make the whole app and pages public and live.
    - Go-ahead to publish the website. Waiting for GitHub Pages to be switched on in the repository settings; then the deploy workflow is run by hand. The repository itself stays private.
+38. > In the landmark card users won't know you can tap to go to Wikipedia or copy url. Add a button to indicate more options or something less intrusive.
+   - Outcome (2.3.1): place cards show a small "More" with an arrow, and a tap anywhere on the card opens the page for the place.
 
 ## 4. Requirements at a glance
 

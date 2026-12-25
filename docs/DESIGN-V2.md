@@ -53,7 +53,7 @@ Names are in English unless place names are set to Tamil only. A name is laid ag
 
 ## Flying round a place, and sharing it (2.3.0)
 `src/flight/Circle.ts` fills in the turn, speed and camera angle to fly in and keep a circle of 70 to 130 m. Any steering, a speed button or a stop ends it; looking around only frees the camera. `surprise()` picks a place not found yet, not one of the last 12, famous ones more often.
-`src/ui/place.ts` is the page for one place. `src/landmarks/links.ts` makes its links: Wikipedia, Google Maps, and `https://flychennai.mangoidiots.com/#<place id>`, which puts "Fly to <place>" first on the start screen. The page loads nothing from those sites; they open only when the player taps.
+`src/ui/place.ts` is the page for one place. A tap on a place card opens it (the card shows "More"), and so does holding the card or a place's name over the city. `src/landmarks/links.ts` makes its links: Wikipedia, Google Maps, and `https://flychennai.mangoidiots.com/#<place id>`, which puts "Fly to <place>" first on the start screen. The page loads nothing from those sites; they open only when the player taps.
 `src/landmarks/wiki.json`: `article` holds the exact article titles that OpenStreetMap records for the place; `search` holds search words for others, and Wikipedia opens the article itself when they match a title. Places in neither use their name and "Chennai". A new place needs no entry.
 
 ## Imagery

@@ -20,7 +20,7 @@ It runs as a static site. There is no server, no account and no tracking.
 - Four drones: Auto (a flying auto-rickshaw), Mango, Kingfisher and Camera drone.
 - Road and street names written along the roads. Small streets show when you fly low, main roads until about 250 m. They are in English, or in Tamil if you choose Tamil place names. You can turn them off in Settings.
 - "Surprise me" flies you slowly round a place picked by chance, new ones first. Steer at any time to take over.
-- Hold a place card, or a place's name over the city, to read about it on Wikipedia, copy a map link or a game link, or fly round it.
+- Tap a place card, or hold a place's name over the city, to read about it on Wikipedia, copy a map link or a game link, or fly round it.
 - Your settings, camera distance and map direction are remembered in the browser for next time.
 - Three sound styles: Sea breeze, Calm hum and Evening raga. All are generated in the browser and change with speed, height, place and time of day.
 - A speed panel with a slider and Slow, Cruise and Fast buttons.

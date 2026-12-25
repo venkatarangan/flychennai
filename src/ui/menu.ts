@@ -407,6 +407,7 @@ export class Menu {
             h("dt", {}, "Left stick"), h("dd", {}, "Up and down for speed, sideways to turn"),
             h("dt", {}, "Right stick"), h("dd", {}, "Up and down to climb or descend, sideways to look"),
             h("dt", {}, "Double tap the city"), h("dd", {}, "Stop and hover, to look around. Double tap again to fly on. Press and hold also stops."),
+            h("dt", {}, "Place card"), h("dd", {}, "Tap it to read more about the place, or to share it"),
             h("dt", {}, "Hold a place\u2019s name"), h("dd", {}, "Stop there and see more: Wikipedia, links to share, and flying round it"),
             h("dt", {}, "Boost and Stop"), h("dd", {}, "Hold to go fast, or to hover"),
             h("dt", {}, "Hidden controls"), h("dd", {}, "They fade while you fly. Tap the view to bring them back. The sticks still work while hidden. Settings has the timing, and a way to turn it off.")));
