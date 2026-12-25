@@ -54,7 +54,7 @@ export class Hud {
   private clock = 0;
   private points: { id: string; en: string; rank: number; x: number; z: number }[];
 
-  constructor(app: App, open: { menu(): void; map(): void }) {
+  constructor(app: App, open: { menu(): void; map(): void; search(): void }) {
     this.app = app;
     this.points = app.landmarks.map((l) => ({ id: l.id, en: l.en, rank: l.rank, x: lonToX(l.lon), z: latToZ(l.lat) }));
     const act = (fn: () => void) => () => { app.click(); fn(); };
@@ -104,6 +104,7 @@ export class Hud {
         h("div", { class: "compass" }, this.tape, this.heading),
         this.near),
       h("div", { class: "top-right" },
+        iconButton("search", "Search and fly there", act(open.search)),
         this.timeButton,
         iconButton("camera", "Change camera", act(() => app.cycleCamera())),
         this.soundButton,
@@ -260,7 +261,8 @@ export class Hud {
   /** A quiet pointer to the closest place not yet found. */
   private showNearest(x: number, z: number, heading: number): void {
     let best: (typeof this.points)[number] | null = null, bd = Infinity;
-    if (this.app.pointerOn()) {
+    const bound = this.app.bound();
+    if (!bound && this.app.pointerOn()) {
       const found = this.app.data().discovered;
       for (const p of this.points) {
         if (found[p.id]) continue;
@@ -268,13 +270,16 @@ export class Hud {
         if (d < bd) { bd = d; best = p; }
       }
     }
-    this.near.hidden = !best;
-    if (!best) return;
-    this.nearArrow.style.transform = `rotate(${Math.atan2(best.x - x, -(best.z - z)) - heading}rad)`;
+    const to = bound ? { en: `To ${bound.name}`, x: bound.x, z: bound.z } : best;
+    if (bound) bd = Math.hypot(bound.x - x, bound.z - z);
+    this.near.hidden = !to;
+    this.near.classList.toggle("bound", !!bound);
+    if (!to) return;
+    this.nearArrow.style.transform = `rotate(${Math.atan2(to.x - x, -(to.z - z)) - heading}rad)`;
     const far = km(Math.round(bd / 10) * 10);
-    if (this.nearText.textContent !== best.en) this.nearText.textContent = best.en;
+    if (this.nearText.textContent !== to.en) this.nearText.textContent = to.en;
     if (this.nearFar.textContent !== far) this.nearFar.textContent = far;
-    this.near.title = `Nearest place to find: ${best.en}, ${far}`;
+    this.near.title = bound ? `Flying to ${bound.name}, ${far}` : `Nearest place to find: ${to.en}, ${far}`;
   }
 
   private drawTape(deg: number): void {

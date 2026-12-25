@@ -22,6 +22,8 @@ import { Drone } from "./flight/Drone.ts";
 import { DroneModel } from "./flight/DroneModel.ts";
 import { Input, type InputAction } from "./flight/Input.ts";
 import { Circle, surprise } from "./flight/Circle.ts";
+import { Travel } from "./flight/Travel.ts";
+import { Finder } from "./landmarks/find.ts";
 import { sharedId } from "./landmarks/links.ts";
 import { CameraRig } from "./flight/CameraRig.ts";
 import { Sound } from "./audio/Sound.ts";
@@ -244,13 +246,15 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   };
 
   // --- Flying ---
-  /** Set while the drone flies round a place by itself. */
+  /** Set while the drone flies round a place, or to one, by itself. */
   let circle: Circle | null = null;
+  let travel: Travel | null = null;
+  let finder: Finder | null = null;
   /** The first-flight tips wait until the player is the one flying. */
   let tipsDue = false;
   const recent: string[] = [];
   const place = (flight: FlightState) => {
-    circle = null;
+    circle = travel = null;
     drone.set(flight);
     rig.snap(drone.state);
     wasNearEdge = drone.nearEdge;
@@ -311,7 +315,13 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     setPointer: (on) => { pointer = on; store.setPointer(on); },
     display: () => ({ ...display, hide: display.hide ?? (coarse || ui.isTouch ? 5 : 0) }),
     setDisplay: (patch) => { display = { ...display, ...patch }; store.setDisplay(display); roads.setChoice(display.roads); },
-    setSpeed: (v) => { circle = null; drone.setTargetSpeed(v); },
+    setSpeed: (v) => {
+      circle = null;
+      // On the way somewhere the speed buttons only change how fast; Stop ends it.
+      if (travel && v > 1) { travel.cruise = v; return; }
+      travel = null;
+      drone.setTargetSpeed(v);
+    },
     area,
     placeName,
     click: () => { sound.start(); sound.click(); },
@@ -337,10 +347,31 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
       const s = drone.state;
       drone.set({ ...s, y: Math.max(ground + Math.max(l.h + 35, 60), heights.obstacleHeight(s.x, s.z) + 20) });
       rig.snap(drone.state);
-      circle = new Circle(l.id, x, z, clamp(l.r * 0.7, 70, 130), ground + l.h * 0.4);
+      circle = new Circle(l.id, x, z, clamp(l.r * 0.7, 70, 130), l.h * 0.4);
       ui.toast(l.en, "Steer whenever you like to take over", l.ta, 4);
       recent.push(l.id);
       if (recent.length > 12) recent.shift();
+    },
+    finder: () => {
+      if (finder) return finder;
+      const made = new Finder(landmarks, areas, roads.data, (x, z) => area(x, z)?.en ?? "");
+      // Kept once the roads are in it; they load last.
+      if (roads.data) finder = made;
+      return made;
+    },
+    bound: () => travel && { name: travel.to.name, x: travel.to.x, z: travel.to.z },
+    flyTo: (t) => {
+      if (!flying) { if (t.place) app.circle(t.place); return; }
+      const high = t.place?.h ?? 0, d = Math.hypot(t.x - drone.state.x, t.z - drone.state.z);
+      circle = null;
+      travel = new Travel({
+        name: t.en, x: t.x, z: t.z, along: t.along,
+        short: t.place ? clamp(high * 1.1 + 45, 60, 130) : 0,
+        height: t.place ? Math.max(high + 25, 55) : t.kind === "road" ? 60 : 110,
+        mid: high * 0.4,
+      }, SPEED_PRESETS.cruise);
+      const min = Math.max(1, Math.round(d / SPEED_PRESETS.cruise / 60));
+      ui.toast(`Flying to ${t.en}`, `${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`}, about ${min} min. Steer to take over.`, "", 3);
     },
     surprise: () => { app.circle(surprise(landmarks, data.discovered, recent)); },
     shared: landmarks.find((l) => l.id === sharedId(location.hash)) ?? null,
@@ -452,10 +483,10 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     input.on(`speed${i}` as InputAction, () => { if (playing()) app.setSpeed(v); });
   });
   /** What to go back to after stopping by a tap. */
-  let before: { speed: number; circle: Circle | null } = { speed: SPEED_PRESETS.slow, circle: null };
+  let before: { speed: number; circle: Circle | null; travel: Travel | null } = { speed: SPEED_PRESETS.slow, circle: null, travel: null };
   const stop = (): boolean => {
-    if (drone.state.targetSpeed < 0.5) return false;
-    before = { speed: Math.max(drone.state.targetSpeed, 2), circle };
+    if (drone.state.targetSpeed < 0.5 && !travel) return false;
+    before = { speed: Math.max(drone.state.targetSpeed, 2), circle, travel };
     app.setSpeed(0);
     ui.hud.stopped();
     return true;
@@ -468,12 +499,20 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   });
   input.on("hover", () => {
     if (!playing()) return;
-    if (drone.state.targetSpeed >= 0.5) { stopHere(); return; }
+    // On a place's name: fly there. Anywhere, while already on the way: stop.
+    const l = travel ? null : marks.at(input.spot.x, input.spot.y);
+    if (l) {
+      app.flyTo({ kind: "place", en: l.en, ta: l.ta, area: "", x: lonToX(l.lon), z: latToZ(l.lat), place: l });
+      return;
+    }
+    if (travel || drone.state.targetSpeed >= 0.5) { stopHere(); return; }
     app.setSpeed(before.speed);
     circle = before.circle;
-    before.circle = null;
+    travel = before.travel;
+    before.circle = before.travel = null;
     ui.toast("Flying on", "", "", 1.4);
   });
+  input.on("search", () => { if (playing()) ui.openSearch(); });
   input.on("surprise", () => { if (playing()) app.surprise(); });
   input.on("time", () => {
     if (!playing()) return;
@@ -555,9 +594,22 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
       ui.tick(now);
       if (!ui.dialogs.isOpen) {
         if (circle?.taken(controls)) circle = null;
-        if (tipsDue && !circle) { tipsDue = false; ui.hud.showHint(ui.isTouch); }
-        if (!circle) ui.hud.used(controls);
+        if (travel?.taken(controls)) travel = null;
+        if (tipsDue && !circle && !travel) { tipsDue = false; ui.hud.showHint(ui.isTouch); }
+        if (travel) {
+          travel.ground = Math.max(0, world.groundHeight(travel.to.x, travel.to.z));
+          const way = travel.steer(drone.state);
+          controls.turn = way.turn;
+          if (Math.abs(controls.climb) < 0.05) controls.climb = way.climb;
+          drone.setTargetSpeed(way.speed);
+          if (way.look && rig.mode !== "down") rig.lookAside(way.look.side, way.look.down, dt);
+          if (travel.done) {
+            ui.toast("You are there", travel.to.name, "", 2.5);
+            travel = null;
+          }
+        } else if (!circle) ui.hud.used(controls);
         else {
+          circle.ground = Math.max(0, world.groundHeight(circle.x, circle.z));
           const way = circle.steer(drone.state);
           controls.turn = way.turn;
           drone.setTargetSpeed(circle.speed(drone.state));
@@ -590,7 +642,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     renderer.render(scene, camera);
   };
 
-  Object.assign(window, { __fly: { drone, world, rig, ui, roads, marks, input, get circle() { return circle; } } });
+  Object.assign(window, { __fly: { drone, world, rig, ui, roads, marks, input, get circle() { return circle; }, get travel() { return travel; } } });
   driftCamera(0);
   requestAnimationFrame((t) => { last = t; frame(t); });
   if (loaded.problem) ui.toast("About your saved data", loaded.problem, "", 10);

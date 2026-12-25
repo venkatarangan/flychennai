@@ -6,10 +6,12 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 export class Circle {
   readonly id: string;
-  private x: number;
-  private z: number;
+  readonly x: number;
+  readonly z: number;
   private radius: number;
-  /** Height of the middle of the place above sea level. */
+  /** Height of the ground there, set as it becomes known. */
+  ground = 0;
+  /** Height of the middle of the place above the ground. */
   private mid: number;
   /** 1 clockwise seen from above, -1 the other way, chosen on arrival. */
   private side = 0;
@@ -37,7 +39,7 @@ export class Circle {
     // Far away head for the place; near it keep it square to one side, a little inwards when too wide.
     const aim = clamp(1 - (d - this.radius) / this.radius, 0, 1.35) * (Math.PI / 2);
     const want = to - this.side * aim;
-    return { turn: clamp(signed(want - s.heading) * 1.4, -0.7, 0.7), look: off, down: clamp(Math.atan2(s.y - this.mid, d) - 0.1, 0.05, 1.05) };
+    return { turn: clamp(signed(want - s.heading) * 1.4, -0.7, 0.7), look: off, down: clamp(Math.atan2(s.y - this.ground - this.mid, d) - 0.1, 0.05, 1.05) };
   }
 
   /** True when the player has taken over. Looking around does not end it, but leaves the camera to the player. */

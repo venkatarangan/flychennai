@@ -78,6 +78,8 @@ export class RoadNames {
 
   setLanguage(l: LabelLanguage): void { this.language = l; this.wait = 0; }
   setChoice(c: RoadNamesChoice): void { this.choice = c; this.wait = 0; }
+  /** The roads themselves, once loaded. */
+  get data(): RoadFile | null { return this.file.at.length ? this.file : null; }
   /** Names on screen now, for tests. */
   get shown(): string[] { return this.slots.filter((s) => s.mesh.visible).map((s) => s.text); }
 

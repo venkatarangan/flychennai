@@ -7,6 +7,7 @@ import { h, button, icon, ta } from "./dom.ts";
 import { Hud } from "./hud.ts";
 import { mapPage } from "./mapscreen.ts";
 import { placePage } from "./place.ts";
+import { searchPage } from "./search.ts";
 import { Menu } from "./menu.ts";
 import { StartScreen } from "./start.ts";
 import { TouchControls } from "./touch.ts";
@@ -37,7 +38,7 @@ export class UI {
       onModal(open, live);
     });
     this.menu = new Menu(app, this.dialogs, (t) => this.toast(t));
-    this.hud = new Hud(app, { menu: () => this.openMenu(), map: () => this.openMap() });
+    this.hud = new Hud(app, { menu: () => this.openMenu(), map: () => this.openMap(), search: () => this.openSearch() });
     this.start = new StartScreen(app, {
       trips: () => this.dialogs.open(this.menu.trips()),
       importSave: () => this.dialogs.open(this.menu.importPage()),
@@ -110,6 +111,7 @@ export class UI {
 
   openMenu(): void { this.dialogs.open(this.menu.main()); }
   openMap(): void { this.dialogs.open(mapPage(this.app, () => this.dialogs.close(), (l) => this.dialogs.push(this.place(l)))); }
+  openSearch(): void { this.dialogs.open(searchPage(this.app, () => this.dialogs.close())); }
   openPlace(l: Landmark): void { this.dialogs.open(this.place(l)); }
   private place(l: Landmark) { return placePage(this.app, l, () => this.dialogs.close()); }
   openHelp(): void { this.dialogs.open(this.menu.help()); }

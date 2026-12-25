@@ -7,11 +7,11 @@ import { Taps } from "./taps.ts";
 import { clamp } from "../core/geo.ts";
 import type { ControlInput } from "../core/types.ts";
 
-export type InputAction = "camera" | "pause" | "map" | "time" | "mute" | "labels" | "save" | "help" | "surprise" | "hover" | "halt" | "speed0" | "speed1" | "speed2" | "speed3";
+export type InputAction = "camera" | "pause" | "map" | "time" | "mute" | "labels" | "save" | "help" | "surprise" | "search" | "hover" | "halt" | "speed0" | "speed1" | "speed2" | "speed3";
 
 const ACTION_KEYS: Record<string, InputAction> = {
   KeyC: "camera", Escape: "pause", KeyP: "pause", KeyM: "map", KeyT: "time",
-  KeyN: "mute", KeyL: "labels", KeyK: "save", KeyH: "help", KeyG: "surprise",
+  KeyN: "mute", KeyL: "labels", KeyK: "save", KeyH: "help", KeyG: "surprise", Slash: "search",
   Digit0: "speed0", Digit1: "speed1", Digit2: "speed2", Digit3: "speed3",
   Numpad0: "speed0", Numpad1: "speed1", Numpad2: "speed2", Numpad3: "speed3",
 };
@@ -47,6 +47,8 @@ export class Input {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       const action = ACTION_KEYS[e.code];
       if (action) {
+        // Or the slash would be typed into the search box it opens.
+        if (action === "search") e.preventDefault();
         // Only pause gets through while disabled, so Escape can still close menus.
         if (!e.repeat && (this.enabled || action === "pause")) this.fire(action);
         return;

@@ -1,6 +1,7 @@
 /** What the interface may ask of the game. main.ts implements it. */
 import type { AreaName, FlightState, Landmark, SaveFile, Settings, TimeId } from "../core/types.ts";
 import type { Display } from "../storage/save.ts";
+import type { Finder, Target } from "../landmarks/find.ts";
 
 export interface MapInfo { image: HTMLImageElement; x0: number; z0: number; size: number }
 
@@ -28,6 +29,11 @@ export interface App {
   jumpTo(l: Landmark): void;
   /** Flies slowly round a place until the player takes over. */
   circle(l: Landmark): void;
+  /** Flies there from here at cruise speed, and stops. */
+  flyTo(t: Target): void;
+  finder(): Finder;
+  /** Where the drone is flying to by itself, if anywhere. */
+  bound(): { name: string; x: number; z: number } | null;
   /** Circles a place picked by chance, starting a flight if none is going. */
   surprise(): void;
   /** The place named in the page's address, if someone shared one. */

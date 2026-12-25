@@ -81,7 +81,7 @@ export class Dialogs {
     this.onChange(true, !!page.live);
     this.cleanup = page.render(this.body);
     if (moveFocus) this.body.scrollTop = 0;
-    if (moveFocus || !this.root.contains(document.activeElement)) this.panel.focus();
+    if (moveFocus || !this.root.contains(document.activeElement)) (this.body.querySelector<HTMLElement>("[data-focus]") ?? this.panel).focus();
   }
 
   private key(e: KeyboardEvent): void {

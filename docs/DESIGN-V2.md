@@ -53,6 +53,9 @@ Names are in English unless place names are set to Tamil only. A name is laid ag
 
 ## Flying round a place, and sharing it (2.3.0)
 `src/flight/Circle.ts` fills in the turn, speed and camera angle to fly in and keep a circle of 70 to 130 m. Any steering, a speed button or a stop ends it; looking around only frees the camera. `surprise()` picks a place not found yet, not one of the last 12, famous ones more often.
+Search (2.4.0): `src/landmarks/find.ts` lists the places, areas and roads, about 8,000 entries, built when a search first opens (a third of a second on a desktop). `fold()` turns the many English spellings of a Tamil name into one, and `ALSO` holds names people use that the map does not. Streets that share a name are split into groups by distance and told apart by area. A road longer than 2.5 km is joined at its nearest point.
+`src/flight/Travel.ts` flies there at cruise speed and stops short of a place, facing it, or over a road, in line with it. Steering or a stop ends it; height, boost, the speed buttons and looking around do not. A double tap on a place's name starts it, and a double tap while on the way always stops.
+
 `src/ui/place.ts` is the page for one place. A tap on a place card opens it (the card shows "More"), and so does holding the card or a place's name over the city. `src/landmarks/links.ts` makes its links: Wikipedia, Google Maps, and `https://flychennai.mangoidiots.com/#<place id>`, which puts "Fly to <place>" first on the start screen. The page loads nothing from those sites; they open only when the player taps.
 `src/landmarks/wiki.json`: `article` holds the exact article titles that OpenStreetMap records for the place; `search` holds search words for others, and Wikipedia opens the article itself when they match a title. Places in neither use their name and "Chennai". A new place needs no entry.
 

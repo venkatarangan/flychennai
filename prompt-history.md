@@ -119,6 +119,11 @@ This file records the user's inputs to the FlyChennai project so the project can
    - Go-ahead to publish the website. Waiting for GitHub Pages to be switched on in the repository settings; then the deploy workflow is run by hand. The repository itself stays private.
 38. > In the landmark card users won't know you can tap to go to Wikipedia or copy url. Add a button to indicate more options or something less intrusive.
    - Outcome (2.3.1): place cards show a small "More" with an arrow, and a tap anywhere on the card opens the page for the place.
+39. > Ok. I will do it once I reach my pc
+   - About switching on GitHub Pages.
+40. > Can you add a feature where I can search for a place or landmark or road and fly to that from here in normal speed on cruise. This should be a search icon in the top right controls in the same row as hamburger menu. Also if I double click on a landmark name it can fly to that place and stop. Will it cause confusion.
+   - Answer: little risk of confusion with a simple rule. Double tap a name to go there, double tap anywhere else to stop, and any double tap on the way stops.
+   - Outcome (2.4.0): search button first in the top row; places, areas and roads; flight at cruise speed that stops there.
 
 ## 4. Requirements at a glance
 

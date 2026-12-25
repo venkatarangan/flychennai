@@ -261,6 +261,16 @@ dd { margin: 0; }
 .place { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 4px 6px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; line-height: 1.35; }
 .place:hover { background: #fff6cc; }
 .place [lang="ta"] { font-size: 14px; color: var(--quiet); }
+.find input { width: 100%; }
+.find .quiet { margin: 6px 2px; }
+.finds { max-height: none; overflow: visible; }
+.finds .place { width: 100%; }
+.finds strong { font-weight: 600; }
+.find-icon { display: flex; flex: none; color: var(--ink); }
+.find-icon svg { display: block; width: 24px; height: 24px; }
+.find .far { flex: none; white-space: nowrap; }
+.nearest.bound .arrow { color: inherit; }
+.nearest.bound { background: var(--mango); color: var(--ink); }
 .dot { width: 14px; height: 14px; flex: none; border: 2px solid var(--ink); border-radius: 50%; }
 .dot.found { background: var(--mango); }
 .pad { padding: 10px 6px; }
@@ -272,6 +282,11 @@ dd { margin: 0; }
 .bare .hud > .osm, .bare .hud > .brief { opacity: 1; }
 .bare .stick.live, .bare .hold.down { opacity: .35; }
 .asleep .hud, .asleep .hud *, .asleep .hold:not(.down) { pointer-events: none !important; }
+
+/* Room for five buttons beside the name of the area. */
+@media (min-width: 701px) and (max-width: 960px) {
+  .where { left: var(--left); transform: none; align-items: flex-start; }
+}
 
 /* Narrow screens */
 @media (max-width: 700px) {
@@ -319,7 +334,9 @@ dd { margin: 0; }
   .is-touch:not(.modal) .toast { padding: 4px 12px 6px; }
   .is-touch:not(.modal) .toast strong { font-size: 15px; }
   .is-touch:not(.modal) .toast span { font-size: 13px; line-height: 1.35; }
-  .is-touch .where { top: var(--top); left: 50%; transform: translateX(-50%); align-items: center; max-width: calc(100vw - 420px); }
+  .is-touch .where { top: var(--top); left: 50%; transform: translateX(-50%); align-items: center; max-width: calc(100vw - 500px); }
+  .top-right { gap: 6px; }
+  .top-right .icon-btn { width: 42px; }
   .is-touch .minimap { top: calc(var(--top) + 52px); width: 100px; height: 100px; }
   /* Between the left stick and the hold buttons. */
   .is-touch .speed-panel { left: calc(var(--left) + 132px); right: calc(var(--right) + 224px); bottom: calc(var(--bottom) + 8px); width: auto; max-width: 420px; }

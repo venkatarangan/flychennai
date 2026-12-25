@@ -8,6 +8,7 @@ export const ICONS = {
   menu: wrap('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   close: wrap('<path d="M6 6l12 12M18 6L6 18"/>'),
   back: wrap('<path d="M15 5l-7 7 7 7"/>'),
+  search: wrap('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>'),
   next: wrap('<path d="M9 5l7 7-7 7"/>'),
   camera: wrap('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   sound: wrap('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/>'),

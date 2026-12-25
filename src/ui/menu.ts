@@ -10,6 +10,7 @@ import type { Dialogs, Page } from "./dialog.ts";
 import { h, button, icon, ta, when, km, duration } from "./dom.ts";
 import { mapPage } from "./mapscreen.ts";
 import { placePage } from "./place.ts";
+import { searchPage } from "./search.ts";
 import { drawDrone, drawMap, drawPath, fitPath, sizeCanvas, toScreen } from "./mapdraw.ts";
 
 export const VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
@@ -55,6 +56,7 @@ export class Menu {
         body.append(h("div", { class: "stack" },
           item("Resume flight", () => this.dialogs.close(), "btn primary row"),
           item("Map and places", () => this.go(mapPage(app, () => this.dialogs.close(), (l) => this.go(placePage(app, l, () => this.dialogs.close()))))),
+          item("Search and fly there", () => this.go(searchPage(app, () => this.dialogs.close()))),
           item("Surprise me", () => { app.surprise(); this.dialogs.close(); }),
           item("Drone and sound", () => this.go(this.choices())),
           item("Collections", () => this.go(this.collections())),
@@ -396,7 +398,7 @@ export class Menu {
           ["1, 2, 3", "Slow, cruise and fast (30, 72 and 144 km/h)"], ["0", "Set speed to zero"],
           ["Shift", "Boost"], ["Space", "Stop and hover"], ["Double click the city", "Stop and hover. Again to fly on."], ["Drag, or mouse wheel", "Look around, zoom"],
           ["C", "Change camera"], ["T", "Change time of day"], ["M", "Map and places"],
-          ["N", "Sound on or off"], ["L", "Place names on or off"], ["K", "Save this spot"], ["G", "Surprise me: fly round a place picked by chance"], ["Esc or P", "Pause and menu"],
+          ["N", "Sound on or off"], ["L", "Place names on or off"], ["K", "Save this spot"], ["/", "Search for a place or road and fly there"], ["Double click a place\u2019s name", "Fly there and stop"], ["G", "Surprise me: fly round a place picked by chance"], ["Esc or P", "Pause and menu"],
         ];
         body.append(h("h3", {}, "Keyboard and mouse"),
           h("dl", {}, ...rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
@@ -406,6 +408,7 @@ export class Menu {
             h("dt", {}, "Speed panel"), h("dd", {}, "Drag the slider, or tap Stop, Slow, Cruise or Fast"),
             h("dt", {}, "Left stick"), h("dd", {}, "Up and down for speed, sideways to turn"),
             h("dt", {}, "Right stick"), h("dd", {}, "Up and down to climb or descend, sideways to look"),
+            h("dt", {}, "Double tap a place\u2019s name"), h("dd", {}, "Fly there at cruise speed and stop"),
             h("dt", {}, "Double tap the city"), h("dd", {}, "Stop and hover, to look around. Double tap again to fly on. Press and hold also stops."),
             h("dt", {}, "Place card"), h("dd", {}, "Tap it to read more about the place, or to share it"),
             h("dt", {}, "Hold a place\u2019s name"), h("dd", {}, "Stop there and see more: Wikipedia, links to share, and flying round it"),
