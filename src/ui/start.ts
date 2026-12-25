@@ -64,7 +64,11 @@ export class StartScreen {
         h("span", {}, "Continue"), h("small", {}, `${this.app.placeName(s.flight.x, s.flight.z)}, ${when(s.savedAt)}`));
     }
     const small = h("div", { class: "pair" }, button("My trips", act(this.go.trips)), button("Import a save", act(this.go.importSave)));
-    const choices = button("Drone and sound", act(this.go.choices));
-    this.buttons.replaceChildren(...[cont, marina, choices, small].filter((x): x is HTMLElement => !!x));
+    const choices = h("div", { class: "pair" }, button("Surprise me", act(() => this.app.surprise())), button("Drone and sound", act(this.go.choices)));
+    // Someone was sent here to see one place, so that comes first.
+    const to = this.app.shared;
+    const visit = to && button(`Fly to ${to.en}`, act(() => this.app.circle(to)), "btn primary big");
+    if (visit) for (const b of [cont, marina]) b?.classList.remove("primary");
+    this.buttons.replaceChildren(...[visit, cont, marina, choices, small].filter((x): x is HTMLElement => !!x));
   }
 }

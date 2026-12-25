@@ -19,6 +19,8 @@ It runs as a static site. There is no server, no account and no tracking.
 - 270 landmarks with Tamil and English names, in 13 collections such as temples, stations and lakes. Fly close to discover them.
 - Four drones: Auto (a flying auto-rickshaw), Mango, Kingfisher and Camera drone.
 - Road and street names written along the roads. Small streets show when you fly low, main roads until about 250 m. They are in English, or in Tamil if you choose Tamil place names. You can turn them off in Settings.
+- "Surprise me" flies you slowly round a place picked by chance, new ones first. Steer at any time to take over.
+- Hold a place card, or a place's name over the city, to read about it on Wikipedia, copy a map link or a game link, or fly round it.
 - Your settings, camera distance and map direction are remembered in the browser for next time.
 - Three sound styles: Sea breeze, Calm hum and Evening raga. All are generated in the browser and change with speed, height, place and time of day.
 - A speed panel with a slider and Slow, Cruise and Fast buttons.
@@ -39,7 +41,8 @@ It runs as a static site. There is no server, no account and no tracking.
 | Turn left or right | A / D or Left / Right |
 | Go up | E or R |
 | Go down | Q or F |
-| Stop and hover | Space |
+| Surprise me: fly round a place picked by chance | G |
+| Stop and hover | Space, or double click the city. Double click again to fly on |
 | Boost | Shift |
 | Change camera | C |
 | Open map | M |
@@ -60,6 +63,8 @@ Touch screens:
 - Place card: it goes after 2.5 seconds. Press and hold it to keep reading.
 - Settings lets you choose how soon the controls hide, whether they hide while you steer, how long place cards stay, and which road names show.
 - Left stick: turn and change speed.
+- Hold a place's name: stop there and see more about it.
+- Double tap the city, or press and hold it: stop and hover. Double tap again to fly on.
 - Boost and Stop: hold to go faster, or to hover.
 - Right stick: go up and down, and look around.
 

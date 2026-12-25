@@ -25,6 +25,13 @@ export class CameraRig {
 
   constructor(camera: THREE.PerspectiveCamera) { this.camera = camera; }
 
+  /** Turns the camera gently towards an angle to the side of the heading and one below level, radians. */
+  lookAside(angle: number, down: number, dt: number): void {
+    this.idle = 0;
+    this.lookX = signed(this.lookX + signed(angle - this.lookX) * damp(1.6, dt));
+    this.lookY += (this.tilt - down - this.lookY) * damp(1.6, dt);
+  }
+
   /** False when the camera sits at the drone, so its model should be hidden. */
   get showDrone(): boolean { return this.mode === "chase"; }
 

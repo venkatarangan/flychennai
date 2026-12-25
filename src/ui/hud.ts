@@ -9,6 +9,9 @@ import { drawDot, drawDrone, drawMap, drawPath, sizeCanvas, toScreen, type View 
 
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const kmh = (v: number) => Math.round(v * 3.6);
+const TIPS_SECONDS = 14;
+/** A finger leaves "hover" behind after a tap, so only a mouse counts. */
+const HELD = typeof matchMedia === "function" && matchMedia("(hover: hover)").matches ? ":hover, :active, :focus-within" : ":active, :focus-within";
 const PRESETS: [string, number][] = [["Stop", 0], ["Slow", SPEED_PRESETS.slow], ["Cruise", SPEED_PRESETS.cruise], ["Fast", SPEED_PRESETS.fast]];
 
 type Kit = "drone" | "sound";
@@ -45,6 +48,8 @@ export class Hud {
   private kit: Record<Kit, { button: HTMLButtonElement; name: HTMLElement; panel: HTMLElement }>;
   private miniSpan = 1800;
   private hintBox: HTMLDivElement;
+  /** Seconds of flight before the tips go by themselves. */
+  private hintLeft = 0;
   private hintRows = new Map<string, HTMLElement>();
   private clock = 0;
   private points: { id: string; en: string; rank: number; x: number; z: number }[];
@@ -186,6 +191,8 @@ export class Hud {
     this.credit.textContent = `\u00a9 OpenStreetMap contributors${on ? " \u00b7 ISRO-IRS" : ""}`;
   }
 
+  /** Stopped with a tap on the view. */
+  stopped(): void { this.done("stop"); }
   private speedUsed(): void { this.done("speed"); }
 
   private done(k: string): void {
@@ -201,11 +208,13 @@ export class Hud {
 
   showHint(touch: boolean): void {
     const rows: [string, string][] = touch
-      ? [["speed", "Set your speed with the slider or the left stick"], ["turn", "Push the left stick sideways to turn"], ["climb", "Right stick up or down to change height"]]
-      : [["speed", "W and S, or keys 1, 2, 3 and 0, set your speed"], ["turn", "A and D turn"], ["climb", "E goes up, Q goes down"]];
+      ? [["speed", "Set your speed with the slider or the left stick"], ["turn", "Push the left stick sideways to turn"], ["climb", "Right stick up or down to change height"], ["stop", "Double tap the city to stop and look around"]]
+      : [["speed", "W and S, or keys 1, 2, 3 and 0, set your speed"], ["turn", "A and D turn"], ["climb", "E goes up, Q goes down"], ["stop", "Double click the city to stop and look around"]];
     this.hintRows = new Map(rows.map(([k, text]) => [k, h("li", {}, text)]));
     this.hintBox.replaceChildren(h("ul", {}, ...this.hintRows.values()), iconButton("close", "Hide these tips", () => { this.hintBox.hidden = true; }));
     this.hintBox.hidden = false;
+    this.hintBox.classList.remove("going");
+    this.hintLeft = TIPS_SECONDS;
   }
 
   used(input: ControlInput): void {
@@ -215,7 +224,17 @@ export class Hud {
     if (Math.abs(input.climb) > 0.2) this.done("climb");
   }
 
+  /** The tips fade after a while, but not while pointed at or pressed. */
+  private ageHint(dt: number): void {
+    if (this.hintBox.hidden) return;
+    if (this.hintBox.matches(HELD)) this.hintLeft = Math.max(this.hintLeft, 3);
+    this.hintLeft -= dt;
+    this.hintBox.classList.toggle("going", this.hintLeft < 1);
+    if (this.hintLeft <= 0) this.hintBox.hidden = true;
+  }
+
   update(dt: number): void {
+    this.ageHint(dt);
     this.clock -= dt;
     if (this.clock > 0) return;
     this.clock = 0.08;

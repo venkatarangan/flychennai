@@ -21,6 +21,8 @@ import { World } from "./world/World.ts";
 import { Drone } from "./flight/Drone.ts";
 import { DroneModel } from "./flight/DroneModel.ts";
 import { Input, type InputAction } from "./flight/Input.ts";
+import { Circle, surprise } from "./flight/Circle.ts";
+import { sharedId } from "./landmarks/links.ts";
 import { CameraRig } from "./flight/CameraRig.ts";
 import { Sound } from "./audio/Sound.ts";
 import { SaveStore, cleanSettings, exportSave, mergeSaves, parseImport, pathSegments, LIMITS, type StorageLike } from "./storage/save.ts";
@@ -242,7 +244,13 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   };
 
   // --- Flying ---
+  /** Set while the drone flies round a place by itself. */
+  let circle: Circle | null = null;
+  /** The first-flight tips wait until the player is the one flying. */
+  let tipsDue = false;
+  const recent: string[] = [];
   const place = (flight: FlightState) => {
+    circle = null;
     drone.set(flight);
     rig.snap(drone.state);
     wasNearEdge = drone.nearEdge;
@@ -257,7 +265,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     ui.showFlight();
     applySettings();
     syncModal(false);
-    if (!wasFlying && firstFlight) ui.hud.showHint(ui.isTouch);
+    if (!wasFlying && firstFlight) tipsDue = true;
     persist();
   };
   const newFlight = (flight: FlightState) => {
@@ -277,6 +285,18 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   const still = (x: number, y: number, z: number, heading: number): FlightState =>
     ({ x, y, z, heading, speed: 0, targetSpeed: 0, climb: 0, pitch: 0, roll: 0 });
 
+  /** Where to appear for a place: 350 m off, facing it, on the side the drone is on, or from the west if it is already there. */
+  const approach = (l: Landmark, from: { x: number; z: number }): FlightState => {
+    const lx = lonToX(l.lon), lz = latToZ(l.lat);
+    let dx = from.x - lx, dz = from.z - lz;
+    const len = Math.hypot(dx, dz);
+    if (len < 50) { dx = -1; dz = 0; } else { dx /= len; dz /= len; }
+    let x = lx + dx * 350, z = lz + dz * 350;
+    if (Math.hypot(x, z) > WORLD_RADIUS - 600) { x = lx - dx * 350; z = lz - dz * 350; }
+    const y = Math.max(l.h + 70, world.groundHeight(x, z) + 90, heights.obstacleHeight(x, z) + 30);
+    return still(x, clamp(y, 3, 600), z, Math.atan2(lx - x, -(lz - z)));
+  };
+
   const app: App = {
     landmarks,
     get map() { return map; },
@@ -291,7 +311,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     setPointer: (on) => { pointer = on; store.setPointer(on); },
     display: () => ({ ...display, hide: display.hide ?? (coarse || ui.isTouch ? 5 : 0) }),
     setDisplay: (patch) => { display = { ...display, ...patch }; store.setDisplay(display); roads.setChoice(display.roads); },
-    setSpeed: (v) => { drone.setTargetSpeed(v); },
+    setSpeed: (v) => { circle = null; drone.setTargetSpeed(v); },
     area,
     placeName,
     click: () => { sound.start(); sound.click(); },
@@ -304,19 +324,26 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
       takeOff({ ...s.flight, speed: 0, targetSpeed: 0, climb: 0, pitch: 0, roll: 0 }, s.trip);
     },
     jumpTo: (l) => {
-      const lx = lonToX(l.lon), lz = latToZ(l.lat), from = drone.state;
-      // Come at the place from the side the drone is on, or from the west if it is already there.
-      let dx = from.x - lx, dz = from.z - lz;
-      const len = Math.hypot(dx, dz);
-      if (len < 50) { dx = -1; dz = 0; } else { dx /= len; dz /= len; }
-      let x = lx + dx * 350, z = lz + dz * 350;
-      if (Math.hypot(x, z) > WORLD_RADIUS - 600) { x = lx - dx * 350; z = lz - dz * 350; }
-      const y = Math.max(l.h + 70, world.groundHeight(x, z) + 90, heights.obstacleHeight(x, z) + 30);
+      const from = drone.state, to = approach(l, from);
       recorder.jump(from);
-      place(still(x, clamp(y, 3, 600), z, Math.atan2(lx - x, -(lz - z))));
+      place(to);
       persist();
       ui.toast(l.en, "", l.ta);
     },
+    circle: (l) => {
+      if (flying) app.jumpTo(l); else newFlight(approach(l, { x: 1e5, z: 0 }));
+      const x = lonToX(l.lon), z = latToZ(l.lat), ground = Math.max(0, world.groundHeight(x, z));
+      // Lower than a plain visit, so the place fills more of the view. Anything in the way is climbed over.
+      const s = drone.state;
+      drone.set({ ...s, y: Math.max(ground + Math.max(l.h + 35, 60), heights.obstacleHeight(s.x, s.z) + 20) });
+      rig.snap(drone.state);
+      circle = new Circle(l.id, x, z, clamp(l.r * 0.7, 70, 130), ground + l.h * 0.4);
+      ui.toast(l.en, "Steer whenever you like to take over", l.ta, 4);
+      recent.push(l.id);
+      if (recent.length > 12) recent.shift();
+    },
+    surprise: () => { app.circle(surprise(landmarks, data.discovered, recent)); },
+    shared: landmarks.find((l) => l.id === sharedId(location.hash)) ?? null,
     endTrip: () => { addTrip(recorder.finish()); persist(); },
 
     updateSettings: (patch: Partial<Settings>) => {
@@ -401,7 +428,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     const kind = landmarks.filter((x) => x.cat === l.cat);
     const got = kind.filter((x) => data.discovered[x.id]).length;
     const name = CATEGORIES.find((c) => c.id === l.cat)?.en ?? "This kind";
-    ui.discovery(l.en, `${l.blurb}\n${name}: ${got} of ${kind.length}. ${n} of ${landmarks.length} places found.`, l.ta);
+    ui.discovery(l, `${l.blurb}\n${name}: ${got} of ${kind.length}. ${n} of ${landmarks.length} places found.`);
     persistSoon();
   };
 
@@ -424,6 +451,30 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   [0, SPEED_PRESETS.slow, SPEED_PRESETS.cruise, SPEED_PRESETS.fast].forEach((v, i) => {
     input.on(`speed${i}` as InputAction, () => { if (playing()) app.setSpeed(v); });
   });
+  /** What to go back to after stopping by a tap. */
+  let before: { speed: number; circle: Circle | null } = { speed: SPEED_PRESETS.slow, circle: null };
+  const stop = (): boolean => {
+    if (drone.state.targetSpeed < 0.5) return false;
+    before = { speed: Math.max(drone.state.targetSpeed, 2), circle };
+    app.setSpeed(0);
+    ui.hud.stopped();
+    return true;
+  };
+  const stopHere = () => { if (stop()) ui.toast("Stopped here", `Double ${ui.isTouch ? "tap" : "click"} to fly on`, "", 2); };
+  input.on("halt", () => {
+    if (!playing()) return;
+    const l = marks.at(input.spot.x, input.spot.y);
+    if (l) { stop(); ui.openPlace(l); } else stopHere();
+  });
+  input.on("hover", () => {
+    if (!playing()) return;
+    if (drone.state.targetSpeed >= 0.5) { stopHere(); return; }
+    app.setSpeed(before.speed);
+    circle = before.circle;
+    before.circle = null;
+    ui.toast("Flying on", "", "", 1.4);
+  });
+  input.on("surprise", () => { if (playing()) app.surprise(); });
   input.on("time", () => {
     if (!playing()) return;
     const next = TIME_PRESETS[(TIME_PRESETS.findIndex((t) => t.id === data.settings.time) + 1) % TIME_PRESETS.length];
@@ -503,13 +554,21 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
       const controls = input.read(dt);
       ui.tick(now);
       if (!ui.dialogs.isOpen) {
+        if (circle?.taken(controls)) circle = null;
+        if (tipsDue && !circle) { tipsDue = false; ui.hud.showHint(ui.isTouch); }
+        if (!circle) ui.hud.used(controls);
+        else {
+          const way = circle.steer(drone.state);
+          controls.turn = way.turn;
+          drone.setTargetSpeed(circle.speed(drone.state));
+          if (circle.looking && rig.mode !== "down") rig.lookAside(way.look, way.down, dt);
+        }
         drone.update(dt, controls, heights);
         const s = drone.state;
         rig.update(dt, s, controls, heights, input.zoom);
         recorder.update(s, dt);
         marks.update(dt, camera, s, world, world.nightFactor);
         sound.update(s, drone.agl, controls, world.nightFactor, placeMood(places, s.x, s.z, drone.agl, coast));
-        ui.hud.used(controls);
         ui.hud.update(dt);
         if (drone.nearEdge && !wasNearEdge) ui.toast("You have reached the edge of the map. Turning back.", "", "", 5);
         wasNearEdge = drone.nearEdge;
@@ -531,7 +590,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     renderer.render(scene, camera);
   };
 
-  Object.assign(window, { __fly: { drone, world, rig, ui, roads } });
+  Object.assign(window, { __fly: { drone, world, rig, ui, roads, marks, input, get circle() { return circle; } } });
   driftCamera(0);
   requestAnimationFrame((t) => { last = t; frame(t); });
   if (loaded.problem) ui.toast("About your saved data", loaded.problem, "", 10);

@@ -1,6 +1,6 @@
 # FlyChennai handover
 
-Use this to continue the work on another PC, or in a new Claude session. It is written for version 2.2.0.
+Use this to continue the work on another PC, or in a new Claude session. It is written for version 2.3.0.
 
 ## Where things stand
 

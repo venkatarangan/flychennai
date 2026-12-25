@@ -9,6 +9,7 @@ import type { App } from "./app.ts";
 import type { Dialogs, Page } from "./dialog.ts";
 import { h, button, icon, ta, when, km, duration } from "./dom.ts";
 import { mapPage } from "./mapscreen.ts";
+import { placePage } from "./place.ts";
 import { drawDrone, drawMap, drawPath, fitPath, sizeCanvas, toScreen } from "./mapdraw.ts";
 
 export const VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
@@ -53,7 +54,8 @@ export class Menu {
         const item = (label: string, act: () => void, cls = "btn row") => button(label, act, cls);
         body.append(h("div", { class: "stack" },
           item("Resume flight", () => this.dialogs.close(), "btn primary row"),
-          item("Map and places", () => this.go(mapPage(app, () => this.dialogs.close()))),
+          item("Map and places", () => this.go(mapPage(app, () => this.dialogs.close(), (l) => this.go(placePage(app, l, () => this.dialogs.close()))))),
+          item("Surprise me", () => { app.surprise(); this.dialogs.close(); }),
           item("Drone and sound", () => this.go(this.choices())),
           item("Collections", () => this.go(this.collections())),
           item("Save points", () => this.go(this.saves())),
@@ -255,7 +257,8 @@ export class Menu {
           h("ul", { class: "place-list in-page" }, ...places.map((l) => h("li", { class: "place" },
             h("span", { class: found[l.id] ? "dot found" : "dot", "aria-hidden": "true" }),
             h("span", { class: "grow" }, l.en, ta(l.ta, "ta-line"), h("span", { class: "quiet block small" }, found[l.id] ? "Found" : "Not found yet")),
-            h("button", { type: "button", class: "btn", "aria-label": `Fly here: ${l.en}`, onclick: () => { this.app.jumpTo(l); this.dialogs.close(); } }, "Fly here")))));
+            h("button", { type: "button", class: "btn", "aria-label": `Fly here: ${l.en}`, onclick: () => { this.app.jumpTo(l); this.dialogs.close(); } }, "Fly here"),
+            h("button", { type: "button", class: "btn", "aria-label": `More about ${l.en}`, onclick: () => this.go(placePage(this.app, l, () => this.dialogs.close())) }, "More")))));
       },
     };
   }
@@ -391,9 +394,9 @@ export class Menu {
           ["W or up arrow", "Faster. The speed holds when you let go."], ["S or down arrow", "Slower"],
           ["A, D or side arrows", "Turn left and right"], ["E or R", "Go up"], ["Q or F", "Go down"],
           ["1, 2, 3", "Slow, cruise and fast (30, 72 and 144 km/h)"], ["0", "Set speed to zero"],
-          ["Shift", "Boost"], ["Space", "Stop and hover"], ["Drag, or mouse wheel", "Look around, zoom"],
+          ["Shift", "Boost"], ["Space", "Stop and hover"], ["Double click the city", "Stop and hover. Again to fly on."], ["Drag, or mouse wheel", "Look around, zoom"],
           ["C", "Change camera"], ["T", "Change time of day"], ["M", "Map and places"],
-          ["N", "Sound on or off"], ["L", "Place names on or off"], ["K", "Save this spot"], ["Esc or P", "Pause and menu"],
+          ["N", "Sound on or off"], ["L", "Place names on or off"], ["K", "Save this spot"], ["G", "Surprise me: fly round a place picked by chance"], ["Esc or P", "Pause and menu"],
         ];
         body.append(h("h3", {}, "Keyboard and mouse"),
           h("dl", {}, ...rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
@@ -403,6 +406,8 @@ export class Menu {
             h("dt", {}, "Speed panel"), h("dd", {}, "Drag the slider, or tap Stop, Slow, Cruise or Fast"),
             h("dt", {}, "Left stick"), h("dd", {}, "Up and down for speed, sideways to turn"),
             h("dt", {}, "Right stick"), h("dd", {}, "Up and down to climb or descend, sideways to look"),
+            h("dt", {}, "Double tap the city"), h("dd", {}, "Stop and hover, to look around. Double tap again to fly on. Press and hold also stops."),
+            h("dt", {}, "Hold a place\u2019s name"), h("dd", {}, "Stop there and see more: Wikipedia, links to share, and flying round it"),
             h("dt", {}, "Boost and Stop"), h("dd", {}, "Hold to go fast, or to hover"),
             h("dt", {}, "Hidden controls"), h("dd", {}, "They fade while you fly. Tap the view to bring them back. The sticks still work while hidden. Settings has the timing, and a way to turn it off.")));
       },

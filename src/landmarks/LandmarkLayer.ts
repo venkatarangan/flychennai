@@ -88,6 +88,13 @@ export class LandmarkLayer {
 
   /** Where labels stand on the screen now: left, top, right, bottom in CSS pixels. */
   readonly boxes: [number, number, number, number][] = [];
+  private owners: Landmark[] = [];
+
+  /** The place whose board is at this point on the screen. */
+  at(x: number, y: number): Landmark | null {
+    const i = this.boxes.findIndex((b) => x >= b[0] - 6 && x <= b[2] + 6 && y >= b[1] - 6 && y <= b[3] + 14);
+    return i < 0 ? null : this.owners[i];
+  }
 
   setLanguage(l: LabelLanguage): void { this.language = l; }
 
@@ -264,9 +271,9 @@ export class LandmarkLayer {
     this.time += dt;
     this.models(camera, world, night);
     this.discover(state, world);
-    if (!this.visible || !this.fontsReady) { this.boxes.length = 0; return; }
+    this.boxes.length = this.owners.length = 0;
+    if (!this.visible || !this.fontsReady) return;
 
-    this.boxes.length = 0;
     const vw = window.innerWidth, vh = window.innerHeight;
     // Screen height of one unit for a sprite without size attenuation.
     const unit = (vh / 2) * camera.projectionMatrix.elements[5];
@@ -323,7 +330,7 @@ export class LandmarkLayer {
       const box: [number, number, number, number] = [sx - w / 2, sy - h, sx + w / 2, sy - 12];
       const free = taken.length < most &&
         taken.every((t) => box[2] < t[0] || box[0] > t[2] || box[3] < t[1] || box[1] > t[3]);
-      if (free) taken.push(box);
+      if (free) { taken.push(box); this.owners.push(e.data); }
       e.shown = free;
       const goal = free ? fade * (found ? 1 : 0.88) : 0;
       // One that has lost its place leaves quickly, before it can sit over the winner.

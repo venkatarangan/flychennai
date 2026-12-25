@@ -3,14 +3,15 @@
  * lookX / lookY returned by read() are the change for this frame, radians (+ = right / up).
  * setTouch: every axis is -1..1 with +1 = right / up.
  */
+import { Taps } from "./taps.ts";
 import { clamp } from "../core/geo.ts";
 import type { ControlInput } from "../core/types.ts";
 
-export type InputAction = "camera" | "pause" | "map" | "time" | "mute" | "labels" | "save" | "help" | "speed0" | "speed1" | "speed2" | "speed3";
+export type InputAction = "camera" | "pause" | "map" | "time" | "mute" | "labels" | "save" | "help" | "surprise" | "hover" | "halt" | "speed0" | "speed1" | "speed2" | "speed3";
 
 const ACTION_KEYS: Record<string, InputAction> = {
   KeyC: "camera", Escape: "pause", KeyP: "pause", KeyM: "map", KeyT: "time",
-  KeyN: "mute", KeyL: "labels", KeyK: "save", KeyH: "help",
+  KeyN: "mute", KeyL: "labels", KeyK: "save", KeyH: "help", KeyG: "surprise",
   Digit0: "speed0", Digit1: "speed1", Digit2: "speed2", Digit3: "speed3",
   Numpad0: "speed0", Numpad1: "speed1", Numpad2: "speed2", Numpad3: "speed3",
 };
@@ -28,6 +29,9 @@ export class Input {
   private listeners = new Map<InputAction, (() => void)[]>();
   private touch = [0, 0, 0, 0];
   private buttons = { boost: false, brake: false };
+  private taps = new Taps();
+  /** Where the last double tap or long press was. */
+  spot = { x: 0, y: 0 };
   private pointers = new Map<number, { x: number; y: number }>();
   private dragX = 0;
   private dragY = 0;
@@ -60,11 +64,13 @@ export class Input {
     surface.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 2) return;
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (e.button === 0) this.taps.press(e.pointerId, e.clientX, e.clientY, e.timeStamp);
       try { surface.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     }, { signal });
     surface.addEventListener("pointermove", (e) => {
       const p = this.pointers.get(e.pointerId);
       if (!p || !this.enabled) return;
+      this.taps.move(e.pointerId, e.clientX, e.clientY);
       if (this.pointers.size === 1) {
         this.dragX += e.clientX - p.x;
         this.dragY += e.clientY - p.y;
@@ -82,8 +88,11 @@ export class Input {
       p.y = e.clientY;
     }, { signal });
     const up = (e: PointerEvent) => { this.pointers.delete(e.pointerId); };
-    surface.addEventListener("pointerup", up, { signal });
-    surface.addEventListener("pointercancel", up, { signal });
+    surface.addEventListener("pointerup", (e) => {
+      up(e);
+      if (this.taps.lift(e.pointerId, e.timeStamp) && this.enabled) { this.spot = { x: e.clientX, y: e.clientY }; this.fire("hover"); }
+    }, { signal });
+    surface.addEventListener("pointercancel", (e) => { up(e); this.taps.clear(); }, { signal });
     surface.addEventListener("lostpointercapture", up, { signal });
     surface.addEventListener("contextmenu", (e) => e.preventDefault(), { signal });
     surface.addEventListener("wheel", (e) => {
@@ -111,6 +120,7 @@ export class Input {
   private release() {
     this.keys.clear();
     this.pointers.clear();
+    this.taps.clear();
     this.touch = [0, 0, 0, 0];
     this.buttons.boost = this.buttons.brake = false;
     this.dragX = this.dragY = 0;
@@ -123,8 +133,10 @@ export class Input {
     const pad = this.pad();
     if (!this.enabled) {
       this.keys.clear();
+      this.taps.clear();
       return out;
     }
+    if (this.taps.tick(performance.now())) { this.spot = { ...this.taps.spot }; this.fire("halt"); }
     const k = (a: string, b: string) => (this.keys.has(a) || this.keys.has(b) ? 1 : 0);
     const inv = this.invertClimb ? -1 : 1;
     const [lx, ly, rx, ry] = this.touch.map((v) => dead(v, 0.08));

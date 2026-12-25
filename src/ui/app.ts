@@ -26,6 +26,12 @@ export interface App {
   startMarina(): void;
   continueFlight(): void;
   jumpTo(l: Landmark): void;
+  /** Flies slowly round a place until the player takes over. */
+  circle(l: Landmark): void;
+  /** Circles a place picked by chance, starting a flight if none is going. */
+  surprise(): void;
+  /** The place named in the page's address, if someone shared one. */
+  readonly shared: Landmark | null;
   endTrip(): void;
 
   updateSettings(patch: Partial<Settings>): void;

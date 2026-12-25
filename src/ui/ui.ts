@@ -1,10 +1,12 @@
 /** Puts the screens together and owns toasts and notices. */
 import type { App } from "./app.ts";
+import type { Landmark } from "../core/types.ts";
 import { AutoHide, type PressKind } from "./autohide.ts";
 import { Dialogs } from "./dialog.ts";
 import { h, button, ta } from "./dom.ts";
 import { Hud } from "./hud.ts";
 import { mapPage } from "./mapscreen.ts";
+import { placePage } from "./place.ts";
 import { Menu } from "./menu.ts";
 import { StartScreen } from "./start.ts";
 import { TouchControls } from "./touch.ts";
@@ -19,7 +21,7 @@ export class UI {
   private notice = h("div", { class: "notice", role: "alert", hidden: true });
   private app: App;
   private root: HTMLElement;
-  private found: { title: string; body: string; taText: string }[] = [];
+  private found: { title: string; body: string; taText: string; place: Landmark | null }[] = [];
   private foundShowing = false;
   private fade = new AutoHide();
   private fadeTold = false;
@@ -107,13 +109,15 @@ export class UI {
   }
 
   openMenu(): void { this.dialogs.open(this.menu.main()); }
-  openMap(): void { this.dialogs.open(mapPage(this.app, () => this.dialogs.close())); }
+  openMap(): void { this.dialogs.open(mapPage(this.app, () => this.dialogs.close(), (l) => this.dialogs.push(this.place(l)))); }
+  openPlace(l: Landmark): void { this.dialogs.open(this.place(l)); }
+  private place(l: Landmark) { return placePage(this.app, l, () => this.dialogs.close()); }
   openHelp(): void { this.dialogs.open(this.menu.help()); }
 
   /** A newly found place. Several in a row take turns, so at most one of these shows at a time. */
-  discovery(title: string, body: string, taText: string): void {
+  discovery(place: Landmark, body: string): void {
     if (!this.app.display().card) return;
-    this.found.push({ title, body, taText });
+    this.found.push({ title: place.en, body, taText: place.ta, place });
     if (!this.foundShowing) this.nextDiscovery();
   }
 
@@ -121,7 +125,7 @@ export class UI {
     // A long run of places is summed up, keeping the newest, which carries the latest counts.
     if (this.found.length > 2) {
       const last = this.found[this.found.length - 1];
-      this.found = [{ title: `${this.found.length} places found`, body: last.body.slice(Math.max(0, last.body.indexOf("\n") + 1)), taText: "" }];
+      this.found = [{ title: `${this.found.length} places found`, body: last.body.slice(Math.max(0, last.body.indexOf("\n") + 1)), taText: "", place: null }];
     }
     const next = this.found.shift();
     this.foundShowing = !!next;
@@ -135,15 +139,19 @@ export class UI {
     };
     // Shorter while others wait their turn.
     closeIn(this.app.display().card * (this.found.length ? 700 : 1000));
-    // Press and hold keeps the card up for reading; it goes shortly after letting go.
+    // Press and hold opens the place, with more to read and links to share. A card for several places just stays up.
+    let hold = 0;
     card.addEventListener("pointerdown", (e) => {
       clearTimeout(timer);
       card.classList.add("held");
+      const place = next.place;
+      if (place) hold = window.setTimeout(() => { closeIn(0); this.openPlace(place); }, 500);
       try { card.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     });
     const letGo = () => {
       if (!card.classList.contains("held")) return;
       card.classList.remove("held");
+      clearTimeout(hold);
       closeIn(1000);
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) card.addEventListener(type, letGo);

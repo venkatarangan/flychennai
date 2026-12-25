@@ -48,6 +48,14 @@ Names are in English unless place names are set to Tamil only. A name is laid ag
 ## What is remembered
 `flychennai:v1` holds the settings that go into an export. `flychennai:v1:display` holds this browser's own choices: hide time, steering, card time, road names, map direction (`north`) and camera distance (`zoom`). Everything is written when the page is hidden or closed as well. Continue keeps the time of day and camera as last set; loading a save point brings back its own.
 
+## Stopping with a tap (2.3.0)
+`src/flight/taps.ts` tells a double tap and a long press on the view from a drag (10 px) or a pinch. Double tap toggles between stopped and the speed before; a long press (600 ms) only stops. The first tap still brings hidden controls back. The first-flight tips go after 14 seconds of flight, later if pointed at.
+
+## Flying round a place, and sharing it (2.3.0)
+`src/flight/Circle.ts` fills in the turn, speed and camera angle to fly in and keep a circle of 70 to 130 m. Any steering, a speed button or a stop ends it; looking around only frees the camera. `surprise()` picks a place not found yet, not one of the last 12, famous ones more often.
+`src/ui/place.ts` is the page for one place. `src/landmarks/links.ts` makes its links: Wikipedia, Google Maps, and `https://flychennai.mangoidiots.com/#<place id>`, which puts "Fly to <place>" first on the start screen. The page loads nothing from those sites; they open only when the player taps.
+`src/landmarks/wiki.json`: `article` holds the exact article titles that OpenStreetMap records for the place; `search` holds search words for others, and Wikipedia opens the article itself when they match a title. Places in neither use their name and "Chennai". A new place needs no entry.
+
 ## Imagery
 The ISRO images themselves come in the version after 2. Version 2 ships without `sat.fine`; the support below is built and waits for them.
 

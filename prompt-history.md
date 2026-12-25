@@ -109,6 +109,11 @@ This file records the user's inputs to the FlyChennai project so the project can
    - Outcome (2.2.0): names lie along the roads, a few at a time. Small streets show below about 80 m and main roads up to about 250 m. Settings can show all roads, main roads only, or none. Letters made 15% smaller.
 33. > English alone is fine. Have a setting to turn off road names. Remember all the preferences and settings between launches.
    - Outcome (2.2.0): road names are in English (Tamil only when place names are set to Tamil). Settings, Road names, Do not show turns them off. The camera distance and the map direction are now remembered too, and Continue no longer brings back an older time of day or camera.
+34. > How do I get stop flying and just look over a place.
+35. > How about long on a place or double tap over a place to stop flying. Also the initial tap to view info card can fade away after some time.
+   - Outcome (2.3.0): a double tap on the city stops the drone, and another flies on at the same speed. Press and hold also stops it. The tips card at the start of a first flight fades after 14 seconds.
+36. > Also how about a serendipitous flying over a landmark place option. Also long press on a landmark card shows option to read the Wikipedia entry for it and to copy the location as a url for sharing.
+   - Outcome (2.3.0): "Surprise me" flies slowly round a place picked by chance until the player steers. Holding a place card, or a place's name over the city, opens a page to read about it on Wikipedia, copy a Google Maps link or a FlyChennai link, and fly round it.
 
 ## 4. Requirements at a glance
 

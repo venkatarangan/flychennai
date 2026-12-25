@@ -6,7 +6,7 @@ import type { Page } from "./dialog.ts";
 import { h, button, iconButton, ta } from "./dom.ts";
 import { drawDot, drawDrone, drawMap, drawPath, sizeCanvas, toScreen, type View } from "./mapdraw.ts";
 
-export function mapPage(app: App, done: () => void): Page {
+export function mapPage(app: App, done: () => void, more: (l: Landmark) => void): Page {
   return {
     title: "Map",
     wide: true,
@@ -99,7 +99,7 @@ export function mapPage(app: App, done: () => void): Page {
         info.replaceChildren(
           h("div", {}, h("strong", {}, l.en), ta(l.ta, "ta-line"), h("p", {}, l.blurb),
             h("p", { class: "quiet" }, found[l.id] ? "You have been here." : "Not discovered yet.")),
-          fly);
+          h("div", { class: "actions" }, fly, button("More", () => more(l))));
         info.hidden = false;
         draw();
       };
