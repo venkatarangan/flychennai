@@ -11,7 +11,7 @@
 
 LISS-IV has no blue band, so it supplies fine detail and Sentinel-2 supplies colour. The two were matched to about 3 m.
 
-The original scenes are not kept in this repository. They can be downloaded again from Bhoonidhi.
+The game does not need the original scenes. They can be downloaded again from Bhoonidhi.
 
 ## Terms
 

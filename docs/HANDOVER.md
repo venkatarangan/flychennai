@@ -7,8 +7,9 @@ Version 2.6.1, 25 December 2026.
 | Item | Status |
 |---|---|
 | Website | Live at https://flychennai.mangoidiots.com. A new version goes live only when the workflow is run, and the owner decides when |
-| Repository | Private. `main` is the only branch |
-| ISRO images | In the satellite map as `public/data/sat5`. Original scenes deleted; `docs/ISRO-IMAGES.md` says how to get them again |
+| Repository | Private. All work is on `main` |
+| ISRO images | In the satellite map as `public/data/sat5`. The original scenes are not needed; `docs/ISRO-IMAGES.md` says how to get them again |
+| To delete by hand on GitHub | The release and tag `isro-source`, and the merged branch `v3-isro` |
 | Next version | 2.6.1 (sounds no longer mix) is on `main` and waits for the owner's word. 2.6.0 is live |
 
 ## Another PC
