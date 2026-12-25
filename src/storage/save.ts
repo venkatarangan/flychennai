@@ -37,10 +37,15 @@ export const POINTER_KEY = "flychennai:v1:pointer";
 export const DISPLAY_KEY = "flychennai:v1:display";
 export const HIDE_SECONDS = [0, 3, 5, 10] as const;
 export const CARD_SECONDS = [0, 1.5, 2.5, 4, 6] as const;
+export type RoadNamesChoice = "all" | "main" | "off";
+const ROAD_CHOICES: RoadNamesChoice[] = ["all", "main", "off"];
 export interface Display {
   /** Seconds before the controls fade, 0 for never, null until chosen. */ hide: number | null;
   /** Whether they also fade while steering. */ steer: boolean;
   /** Seconds a place card stays, 0 for no cards. */ card: number;
+  /** Names painted along the roads. */ roads: RoadNamesChoice;
+  /** The small map keeps north up. */ north: boolean;
+  /** Camera distance, as Input has it. */ zoom: number;
 }
 
 export const DEFAULTS: Settings = DEFAULT_SETTINGS;
@@ -305,7 +310,7 @@ export class SaveStore {
     try { v = JSON.parse(this.read(DISPLAY_KEY) ?? "null"); } catch { /* use the defaults */ }
     const o = isObj(v) ? v : {};
     const pick = <T>(x: unknown, list: readonly number[], other: T) => (list.includes(x as number) ? (x as number) : other);
-    return { hide: pick(o.hide, HIDE_SECONDS, null), steer: bool(o.steer, true), card: pick(o.card, CARD_SECONDS, 2.5) };
+    return { hide: pick(o.hide, HIDE_SECONDS, null), steer: bool(o.steer, true), card: pick(o.card, CARD_SECONDS, 2.5), roads: oneOf(o.roads, ROAD_CHOICES, "all"), north: bool(o.north, false), zoom: num(o.zoom, 0.6, 3, 1) };
   }
   setDisplay(d: Display): void { if (this.storage) this.put(DISPLAY_KEY, JSON.stringify(d)); }
 

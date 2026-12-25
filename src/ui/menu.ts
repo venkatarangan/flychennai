@@ -1,7 +1,7 @@
 /** Menu pages: save points, trips, settings, export and import, help and credits. */
 import { CATEGORIES, DRONES, SOUNDS, TIME_PRESETS, type CategoryId, type DroneId, type SoundId, type QualityId, type LabelLanguage, type SaveFile, type SavePoint, type Trip } from "../core/types.ts";
 import { categoryIcon, DRONE_PICTURES } from "./icons.ts";
-import { CARD_SECONDS, HIDE_SECONDS, pathSegments } from "../storage/save.ts";
+import { CARD_SECONDS, HIDE_SECONDS, pathSegments, type RoadNamesChoice } from "../storage/save.ts";
 import { MIN_TRIP_M } from "../storage/trip.ts";
 import brand from "../assets/logo.webp";
 import logo from "../assets/mangoidiots-logo.png";
@@ -283,6 +283,7 @@ export class Menu {
           select("Picture quality", s.quality, [["auto", "Automatic"], ["low", "Low, for older phones"], ["medium", "Medium"], ["high", "High"]], (v) => app.updateSettings({ quality: v as QualityId })),
           select("Place names", s.labels, [["both", "Tamil and English"], ["ta", "Tamil"], ["en", "English"]], (v) => app.updateSettings({ labels: v as LabelLanguage })),
           check("Show place names over the city", s.showLabels, (v) => app.updateSettings({ showLabels: v })),
+          select("Road names", d.roads, [["all", "All roads"], ["main", "Main roads only"], ["off", "Do not show"]], (v) => app.setDisplay({ roads: v as RoadNamesChoice })),
           check("Sound", !s.muted, (v) => app.updateSettings({ muted: !v })),
           h("label", { class: "field" }, h("span", {}, "Volume"), volume),
           check("Swap up and down controls", s.invertClimb, (v) => app.updateSettings({ invertClimb: v })),

@@ -62,8 +62,8 @@ export class Hud {
         onclick: act(() => { app.setTime(t.id); this.toggleTime(false); }),
       }, icon(t.id), h("span", {}, t.en), ta(t.ta))));
     this.miniButton = h("button", { type: "button", class: "mini", "aria-label": "Open the map", onclick: act(open.map) }, this.mini);
-    this.north = h("button", { type: "button", class: "north", onclick: act(() => this.turnMode()) }, icon("compass"));
-    this.turnMode(false);
+    this.north = h("button", { type: "button", class: "north", onclick: act(() => { this.setNorth(!this.northUp); app.setDisplay({ north: this.northUp }); }) }, icon("compass"));
+    this.setNorth(false);
     this.hintBox = h("div", { class: "hint", hidden: true });
 
     this.slider.addEventListener("input", () => { app.setSpeed(Number(this.slider.value) / 3.6); this.speedUsed(); this.showSet(); });
@@ -124,8 +124,8 @@ export class Hud {
     this.el.addEventListener("click", (e) => { if (e.detail > 0 && (e.target as Element).closest(".speed-panel")) letGo(); });
   }
 
-  private turnMode(flip = true): void {
-    if (flip) this.northUp = !this.northUp;
+  setNorth(on: boolean): void {
+    this.northUp = on;
     const label = this.northUp ? "Map is north up. Turn it with the drone." : "Map turns with the drone. Keep north up.";
     this.north.setAttribute("aria-label", label);
     this.north.title = label;

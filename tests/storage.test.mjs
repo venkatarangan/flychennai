@@ -232,11 +232,11 @@ test("the nearest-place pointer choice stays in this browser and defaults to on"
 
 test("display choices have defaults, are kept, and ignore odd values", () => {
   const mem = new Mem(), store = new S.SaveStore(mem, known);
-  assert.deepEqual(store.display, { hide: null, steer: true, card: 2.5 });
-  store.setDisplay({ hide: 0, steer: false, card: 6 });
-  assert.deepEqual(new S.SaveStore(mem, known).display, { hide: 0, steer: false, card: 6 });
-  mem.setItem(S.DISPLAY_KEY, '{"hide":-4,"steer":"yes","card":1e9}');
-  assert.deepEqual(store.display, { hide: null, steer: true, card: 2.5 });
+  assert.deepEqual(store.display, { hide: null, steer: true, card: 2.5, roads: "all", north: false, zoom: 1 });
+  store.setDisplay({ hide: 0, steer: false, card: 6, roads: "main", north: true, zoom: 1.5 });
+  assert.deepEqual(new S.SaveStore(mem, known).display, { hide: 0, steer: false, card: 6, roads: "main", north: true, zoom: 1.5 });
+  mem.setItem(S.DISPLAY_KEY, '{"hide":-4,"steer":"yes","card":1e9,"roads":"x","north":1,"zoom":"far"}');
+  assert.deepEqual(store.display, { hide: null, steer: true, card: 2.5, roads: "all", north: false, zoom: 1 });
   mem.setItem(S.DISPLAY_KEY, "{broken");
   assert.equal(store.display.card, 2.5);
 });

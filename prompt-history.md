@@ -103,6 +103,13 @@ This file records the user's inputs to the FlyChennai project so the project can
 29. > All fine. The landmark detail cards can hide away a bit sooner. Give controls to set these behaviours in settings.
    - Outcome (2.1.1): cards go after 2.5 seconds. Settings has the time before controls hide, whether they hide while steering, and how long place cards stay.
 
+30. > How about we adding road names and street names where the street is long enough to show. Will it add clutter. What do you think. It can go away as we fly higher.
+31. > Go ahead, add road names this way
+32. > The road names can be in a slightly smaller font size.
+   - Outcome (2.2.0): names lie along the roads, a few at a time. Small streets show below about 80 m and main roads up to about 250 m. Settings can show all roads, main roads only, or none. Letters made 15% smaller.
+33. > English alone is fine. Have a setting to turn off road names. Remember all the preferences and settings between launches.
+   - Outcome (2.2.0): road names are in English (Tamil only when place names are set to Tamil). Settings, Road names, Do not show turns them off. The camera distance and the map direction are now remembered too, and Continue no longer brings back an older time of day or camera.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

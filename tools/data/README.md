@@ -27,6 +27,7 @@ Behind a proxy, set `HTTPS_PROXY` and `CURL_CA_BUNDLE`.
 | `build_tiles.py` | `tiles/*.bin`, `manifest.json`. `--only=-4:0,-2:1` builds a subset, `--density` scales trees |
 | `build_map.py` | `map.webp` |
 | `build_areas.py` | `areas.json` |
+| `build_roadnames.py` | `roads.json`: tidied road names, and straight stretches where each fits |
 | `build_liss4.py` | optional: `sat5/*.webp` and `sat.fine` in `manifest.json` from ISRO LISS-IV scenes (below) |
 | `verify.py` | decodes every tile and checks it |
 

@@ -39,6 +39,15 @@ Above 40 m the following and nose cameras tip down, by up to 0.24 rad at 260 m, 
 ## Hidden controls (2.1.0)
 `src/ui/autohide.ts` holds the rules, without any page code, and `UI.tick` applies them. Controls fade after 5 s without a press, or after 3 s of steering. A tap on the view, or a finger resting there for 0.6 s, brings them back, and that press never works a button. Dragging to look does not. Sticks work while hidden and show faintly in use. Speed, height, the map credit and place cards stay. Nothing fades while a menu, list or tip is open. Those are the default times. Settings offers never, 3, 5 or 10 s (steering takes 0.6 of that, or can be left out), and place cards for 1.5, 2.5, 4 or 6 s, or none. A place still counts and chimes with cards off. The choices are kept in this browser under `flychennai:v1:display` and are not exported.
 
+## Road names (2.2.0)
+`tools/data/build_roadnames.py` writes `public/data/roads.json`: tidied names `[English, Tamil]`, and straight pieces of road as runs of seven whole numbers (name, x1, z1, x2, z2, letter size in decimetres, rank 0 main, 1 medium, 2 small). Bridges, tunnels, slip roads and names that are only descriptions are left out. It loads after the game is ready; without it there are simply no road names.
+`src/landmarks/RoadNames.ts` picks at most 12 names (8 on phones) about three times a second, nearest and biggest roads first. A name can sit anywhere along its piece: it tries the spot nearest to where the camera looks, then spots to each side, and takes the first that is in view, readable, clear of buildings, place boards, other names and the drone. One name does not repeat within 330 m. Names lie flat, and lean up to 0.7 rad towards the camera when seen from low down. Ranks fade at 220 to 280 m, 130 to 180 m and 75 to 100 m above the ground.
+
+Names are in English unless place names are set to Tamil only. A name is laid again if the ground under it loads after it does.
+
+## What is remembered
+`flychennai:v1` holds the settings that go into an export. `flychennai:v1:display` holds this browser's own choices: hide time, steering, card time, road names, map direction (`north`) and camera distance (`zoom`). Everything is written when the page is hidden or closed as well. Continue keeps the time of day and camera as last set; loading a save point brings back its own.
+
 ## Imagery
 The ISRO images themselves come in the version after 2. Version 2 ships without `sat.fine`; the support below is built and waits for them.
 

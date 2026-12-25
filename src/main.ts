@@ -15,6 +15,7 @@ import {
   type AreaName, type CameraMode, type ControlInput, type FlightState, type HeightQuery, type Landmark, type QualityId, type SaveFile, type SavePoint, type SessionState, type Settings, type TimeId, type Trip,
 } from "./core/types.ts";
 import landmarkData from "./landmarks/landmarks.json";
+import { RoadNames, type RoadFile } from "./landmarks/RoadNames.ts";
 import { LandmarkLayer } from "./landmarks/LandmarkLayer.ts";
 import { World } from "./world/World.ts";
 import { Drone } from "./flight/Drone.ts";
@@ -109,6 +110,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   const input = new Input(canvas);
   const sound = new Sound();
   const marks = new LandmarkLayer(scene, landmarks, areas);
+  const roads = new RoadNames(scene);
   const recorder = new TripRecorder();
   /** The city and the landmark models together, so the drone clears both. */
   const heights: HeightQuery = {
@@ -188,6 +190,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     if (s.time !== soundTime) sound.setTime((soundTime = s.time));
     rig.mode = s.camera;
     marks.setLanguage(s.labels);
+    roads.setLanguage(s.labels);
     marks.setVisible(flying && s.showLabels);
     sound.setMuted(s.muted);
     sound.setVolume(s.volume);
@@ -287,7 +290,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     pointerOn: () => pointer,
     setPointer: (on) => { pointer = on; store.setPointer(on); },
     display: () => ({ ...display, hide: display.hide ?? (coarse || ui.isTouch ? 5 : 0) }),
-    setDisplay: (patch) => { display = { ...display, ...patch }; store.setDisplay(display); },
+    setDisplay: (patch) => { display = { ...display, ...patch }; store.setDisplay(display); roads.setChoice(display.roads); },
     setSpeed: (v) => { drone.setTargetSpeed(v); },
     area,
     placeName,
@@ -297,8 +300,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     continueFlight: () => {
       const s = data.session;
       if (!s) return;
-      data.settings.time = s.time;
-      data.settings.camera = s.camera;
+      // The time and camera stay as set, which may be after this flight was kept.
       takeOff({ ...s.flight, speed: 0, targetSpeed: 0, climb: 0, pitch: 0, roll: 0 }, s.trip);
     },
     jumpTo: (l) => {
@@ -386,6 +388,8 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     if (!document.hidden && (live || (flying && !open))) sound.resume(); else sound.suspend();
   };
   const ui = new UI(root, app, syncModal);
+  ui.hud.setNorth(display.north);
+  input.setZoom(display.zoom);
   ui.touch.connect(input);
   input.enabled = false;
 
@@ -438,15 +442,21 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   });
   // Not every picture the graphics card held can be rebuilt in place, so start clean from the saved flight.
   canvas.addEventListener("webglcontextrestored", () => ui.alert("The graphics are back. Reload the page, then choose Continue."));
+  /** Writes what is not yet written: the flight, a setting changed a moment ago, and the camera distance. */
+  const keep = () => {
+    const zoom = Math.round(input.zoom * 100) / 100;
+    if (zoom !== display.zoom) app.setDisplay({ zoom });
+    if (flying || saveTimer) persist();
+  };
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       ui.touch.release();
-      if (flying) persist();
+      keep();
       sound.suspend();
     } else syncModal(ui.dialogs.isOpen, ui.dialogs.live);
   });
-  addEventListener("pagehide", () => { if (flying) persist(); });
-  setInterval(() => { if (playing() && !document.hidden) persist(); }, 5000);
+  addEventListener("pagehide", keep);
+  setInterval(() => { if (playing() && !document.hidden) keep(); }, 5000);
 
   // --- Loop ---
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -516,11 +526,12 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
       focus.y = drone.state.y;
       focus.z = drone.state.z;
       world.update(dt, camera, focus);
+      if (!ui.dialogs.isOpen) roads.update(dt, camera, drone.agl, world, world.nightFactor, marks.boxes, model.object);
     }
     renderer.render(scene, camera);
   };
 
-  Object.assign(window, { __fly: { drone, world, rig, ui } });
+  Object.assign(window, { __fly: { drone, world, rig, ui, roads } });
   driftCamera(0);
   requestAnimationFrame((t) => { last = t; frame(t); });
   if (loaded.problem) ui.toast("About your saved data", loaded.problem, "", 10);
@@ -528,6 +539,9 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     await world.init((fraction: number, label: string) => ui.start.setProgress(fraction, label), { x: 0, z: 450 });
     ready = true;
     ui.start.setReady();
+    // Extra to the game, so it loads last and its absence is no error.
+    roads.setChoice(display.roads);
+    void json<RoadFile>("roads.json").then((f) => roads.load(f)).catch(() => { /* no road names */ });
   } catch (err) {
     console.error(err);
     ui.start.fail("The city could not be loaded. Check your connection and try again.");

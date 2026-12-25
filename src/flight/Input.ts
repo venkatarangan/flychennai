@@ -94,7 +94,7 @@ export class Input {
 
   /** Camera distance multiplier, 0.6 (close) to 3 (far). */
   get zoom(): number { return this.zoomValue; }
-  private setZoom(z: number) { this.zoomValue = clamp(z, 0.6, 3); }
+  setZoom(z: number) { this.zoomValue = clamp(z, 0.6, 3); }
 
   on(action: InputAction, cb: () => void): void {
     const list = this.listeners.get(action) ?? [];

@@ -86,6 +86,9 @@ export class LandmarkLayer {
     void load().then(() => { this.version++; });
   }
 
+  /** Where labels stand on the screen now: left, top, right, bottom in CSS pixels. */
+  readonly boxes: [number, number, number, number][] = [];
+
   setLanguage(l: LabelLanguage): void { this.language = l; }
 
   /** Shows or hides the labels; models stay. */
@@ -261,8 +264,9 @@ export class LandmarkLayer {
     this.time += dt;
     this.models(camera, world, night);
     this.discover(state, world);
-    if (!this.visible || !this.fontsReady) return;
+    if (!this.visible || !this.fontsReady) { this.boxes.length = 0; return; }
 
+    this.boxes.length = 0;
     const vw = window.innerWidth, vh = window.innerHeight;
     // Screen height of one unit for a sprite without size attenuation.
     const unit = (vh / 2) * camera.projectionMatrix.elements[5];
@@ -304,7 +308,7 @@ export class LandmarkLayer {
     }
 
     candidates.sort((a, b) => a.score - b.score);
-    const taken: [number, number, number, number][] = [];
+    const taken = this.boxes;
     for (const { e, sx, sy, fade } of candidates) {
       const found = this.discovered.has(e.data.id);
       const key = `${this.language}|${found}|${this.version}`;

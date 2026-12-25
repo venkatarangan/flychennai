@@ -18,6 +18,8 @@ It runs as a static site. There is no server, no account and no tracking.
 - Real building footprints with estimated heights.
 - 270 landmarks with Tamil and English names, in 13 collections such as temples, stations and lakes. Fly close to discover them.
 - Four drones: Auto (a flying auto-rickshaw), Mango, Kingfisher and Camera drone.
+- Road and street names written along the roads. Small streets show when you fly low, main roads until about 250 m. They are in English, or in Tamil if you choose Tamil place names. You can turn them off in Settings.
+- Your settings, camera distance and map direction are remembered in the browser for next time.
 - Three sound styles: Sea breeze, Calm hum and Evening raga. All are generated in the browser and change with speed, height, place and time of day.
 - A speed panel with a slider and Slow, Cruise and Fast buttons.
 - Six times of day: dawn, morning, noon, golden hour, dusk and night.
@@ -56,7 +58,7 @@ Touch screens:
 - Drone and Sound buttons on the same panel: change the drone or the sound while you fly. They are there on a computer too.
 - Hidden controls: they fade away while you fly, so more of the city shows. Tap the view to bring them back. Both sticks still work while hidden. This is on for phones and tablets and off for computers.
 - Place card: it goes after 2.5 seconds. Press and hold it to keep reading.
-- Settings lets you choose how soon the controls hide, whether they hide while you steer, and how long place cards stay.
+- Settings lets you choose how soon the controls hide, whether they hide while you steer, how long place cards stay, and which road names show.
 - Left stick: turn and change speed.
 - Boost and Stop: hold to go faster, or to hover.
 - Right stick: go up and down, and look around.
