@@ -60,9 +60,11 @@ Search (2.4.0): `src/landmarks/find.ts` lists the places, areas and roads, about
 `src/landmarks/wiki.json`: `article` holds the exact article titles that OpenStreetMap records for the place; `search` holds search words for others, and Wikipedia opens the article itself when they match a title. Places in neither use their name and "Chennai". A new place needs no entry.
 
 ## Imagery
-The ISRO images themselves come in the version after 2. Version 2 ships without `sat.fine`; the support below is built and waits for them.
+The ISRO images come with version 3 (branch `v3-isro` until approved). Two LISS-IV scenes of 15 March 2025 were matched to Sentinel-2 to about 3 m: 289 of 289 windows agreed. `liss-used.png` in the work folder shows where the detail is used.
+Two looks, chosen in Settings, City view, Ground: "Satellite photo" (the default) keeps the picture's own colours on the ground, the roofs and the far land; "Drawn" is the look of version 2. `World.setPhoto` switches: tiles are painted again, and roofs and far land follow the `uPhoto` uniform.
+The map page has a Map / Satellite switch, which the small map follows. `src/ui/photo.ts` draws it and loads the sharp squares only when zoomed in.
 
-`manifest.json` may hold `sat.fine = { dir, res, chunk, x0, z0, n }`: square WebP chunks `dir/<cx>_<cz>.webp`, `chunk` metres wide with an 8 px border on every side, north-west corner of chunk 0_0 at `x0,z0`. Ground tiles inside use it and fall back to `sat.core` when a chunk is missing. Only chunks near the drone are decoded, at most 6 kept.
+`manifest.json` may hold `sat.fine = { dir, res, chunk, x0, z0, n }`: square WebP chunks `dir/<cx>_<cz>.webp`, `chunk` metres wide with an 8 px border on every side, north-west corner of chunk 0_0 at `x0,z0`. Ground tiles inside use it and fall back to `sat.core` when a chunk is missing. Only chunks near the drone are decoded, at most 10 kept.
 `tools/data/build_liss4.py` makes the chunks: LISS-IV green, red and NIR, aligned to Sentinel-2 by phase correlation, then used only for fine detail over Sentinel-2 colour (ratio sharpening). Credit "ISRO-IRS" shows when `sat.fine` exists.
 Roof colours: each building takes a tint sampled from the satellite image at its centre, blended with the version 1 palette, so districts match the picture.
 

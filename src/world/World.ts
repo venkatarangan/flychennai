@@ -57,7 +57,7 @@ interface Tile {
   fails: number; retryAt: number;
 }
 
-interface Job { id: number; tile: Tile; tex: number; geo: boolean; fine: boolean; chunks?: FineChunk[] }
+interface Job { id: number; tile: Tile; tex: number; geo: boolean; fine: boolean; photo: boolean; chunks?: FineChunk[] }
 type TileResult = Extract<FromWorker, { type: "tile" }>;
 
 export class World implements HeightQuery {
@@ -65,6 +65,8 @@ export class World implements HeightQuery {
   private readonly uniforms = makeUniforms();
   private readonly sky: Sky;
   private quality: Quality = "high";
+  /** ground and roofs near to the satellite picture */
+  private photo = false;
   private profile = PROFILES.high;
   private worker: Worker;
   private tiles = new Map<string, Tile>();
@@ -233,6 +235,14 @@ export class World implements HeightQuery {
     this.planned.x = Infinity;
   }
 
+  /** The satellite look, or the softer drawn one. Tiles already there are painted again, nearest first. */
+  setPhoto(on: boolean) {
+    this.uniforms.uPhoto.value = on ? 1 : 0;
+    if (on === this.photo) return;
+    this.photo = on;
+    this.onRestored();
+  }
+
   get qualityProfile() {
     const { pixelRatio, radius, shadows } = this.profile;
     return { pixelRatio, radius, shadows };
@@ -392,13 +402,13 @@ export class World implements HeightQuery {
       const q = this.queue.shift()!;
       const t = q.tile;
       if (t.job || t.waiting || this.tiles.get(t.key) !== t) continue;
-      // 5 m chunks only for the sharp nearby textures: they are where it shows, and it keeps few in memory
-      const fine = !!this.satFine && this.quality !== "low" && q.tex >= 1024;
-      const job: Job = { id: this.nextJob++, tile: t, tex: q.tex, geo: q.geo, fine };
+      // 5 m chunks only for the sharp nearby textures and for the roofs: they are where it shows, and it keeps few in memory
+      const fine = !!this.satFine && this.quality !== "low" && (q.tex >= 1024 || q.geo);
+      const job: Job = { id: this.nextJob++, tile: t, tex: q.tex, geo: q.geo, fine, photo: this.photo };
       t.job = job.id;
       this.jobs.set(job.id, job);
       const mask = q.tex >= 1024 ? 512 : q.tex / 2;
-      this.send({ type: "tile", id: job.id, ix: t.ix, iz: t.iz, tex: q.tex, mask, geo: q.geo, fine });
+      this.send({ type: "tile", id: job.id, ix: t.ix, iz: t.iz, tex: q.tex, mask, geo: q.geo, fine, photo: this.photo });
     }
   }
 
@@ -449,9 +459,10 @@ export class World implements HeightQuery {
     if (res.raw) {
       const size = job.tex >= 1024 ? 512 : job.tex / 2;
       const sat = readSat(this.satImage, this.satCore, job.chunks?.filter((c) => c.img.width > 0) ?? [], this.satFine?.res ?? 0, t.ix, t.iz, domCanvas);
-      ({ ground, mask } = paintTile(new Sections(res.raw), t.ix, t.iz, job.tex, size, sat, domCanvas));
+      ({ ground, mask } = paintTile(new Sections(res.raw), t.ix, t.iz, job.tex, size, sat, domCanvas, job.photo));
     }
     if (ground && mask) this.addGround(t, job.tex, ground, mask);
+    if (job.photo !== this.photo) t.tex = 1; // the look was changed meanwhile: paint it again
     this.lod(t, rectDist(t.ix, t.iz, this.focus.x, this.focus.z));
   }
 

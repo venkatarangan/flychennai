@@ -13,7 +13,7 @@ const ctx2d = (c: AnyCanvas, read = false) => c.getContext("2d", read ? { willRe
  * a Mitchell filter keeps the edges of the 5 m chunks. Sampled by world position, so neighbouring tiles agree
  * exactly at their shared edge. The same colour treatment is repeated for far land in materials.ts.
  */
-function satPatch(sat: SatPixels | null, ix: number, iz: number, every: number, make: MakeCanvas): AnyCanvas {
+function satPatch(sat: SatPixels | null, ix: number, iz: number, every: number, make: MakeCanvas, photo: boolean): AnyCanvas {
   const OUT = 404, STEP = 2.5; // 400 px per tile + 2 px bleed
   const cv = make(OUT, OUT);
   const g = ctx2d(cv);
@@ -67,9 +67,15 @@ function satPatch(sat: SatPixels | null, ix: number, iz: number, every: number, 
         r += mid[q] * wk; gg += mid[q + 1] * wk; b += mid[q + 2] * wk;
       }
       if (lum) lum[y * OUT + x] = 0.3 * r + 0.59 * gg + 0.11 * b;
+      if (photo) {
+        // the picture is dark and warm beside the painted roads: lift the shadows, and tone the colour down where nothing grows
+        const l = 0.3 * r + 0.59 * gg + 0.11 * b, grow = Math.min(1, Math.max(0, (gg - Math.max(r, b)) / 14));
+        const lift = 26 * (1 - l / 255) ** 2, keep = 0.72 + 0.28 * grow;
+        r = l + (r - l) * keep + lift; gg = l + (gg - l) * keep + lift; b = l + (b - l) * keep + lift;
+      }
       // lift and warm toward the pale sandy ground seen between Chennai buildings; keep green where green
       const green = Math.min(1, Math.max(0, (gg - Math.max(r, b)) / 14));
-      const m = 0.58 * (1 - 0.75 * green);
+      const m = (photo ? 0.16 : 0.58) * (1 - 0.75 * green);
       const o = (y * OUT + x) * 4;
       od[o] = r + (PLAIN[0] - r) * m;
       od[o + 1] = gg + (PLAIN[1] - gg) * m + green * 6;
@@ -93,11 +99,12 @@ function satPatch(sat: SatPixels | null, ix: number, iz: number, every: number, 
     box(lum, row, 1, OUT);
     box(row, low, OUT, 1);
     for (let i = 0; i < OUT * OUT; i++) {
-      const d = (lum[i] - low[i]) * 0.9;
+      const d = (lum[i] - low[i]) * (photo ? 0.45 : 0.9);
       od[i * 4] += d; od[i * 4 + 1] += d; od[i * 4 + 2] += d;
     }
   }
   g.putImageData(out, 0, 0);
+  if (photo) return cv;
   // open-ground drifts, worked out at 5 m (10 m for the small far textures) and laid over
   const HALF = Math.ceil((OUT - 1) / every) + 1;
   const layer = make(HALF, HALF);
@@ -120,13 +127,13 @@ const LAMPS: ([number, number, number] | null)[] = [
 
 export function paintTile(
   s: Sections, ix: number, iz: number, tex: number, maskSize: number,
-  sat: SatPixels | null, make: MakeCanvas,
+  sat: SatPixels | null, make: MakeCanvas, photo = false,
 ): { ground: AnyCanvas; mask: AnyCanvas } {
   const ground = make(tex, tex), mask = make(maskSize, maskSize);
   const g = ctx2d(ground), m = ctx2d(mask);
   const k = tex / 1000, mk = maskSize / 1000;
 
-  const patch = satPatch(sat, ix, iz, tex >= 1024 ? 2 : 4, make);
+  const patch = satPatch(sat, ix, iz, tex >= 1024 ? 2 : 4, make, photo);
   g.imageSmoothingEnabled = true;
   // the patch is already smooth: bilinear is enough, and several times cheaper to rasterise than "high"
   g.imageSmoothingQuality = "low";
@@ -160,7 +167,8 @@ export function paintTile(
   for (const t of [14, 13, 8, 9, 11, 10, 3, 4, 6, 7, 5, 2, 12, 1]) {
     for (const poly of polys) {
       if (poly.type !== t) continue;
-      const [col, alpha] = STYLE[t];
+      // the satellite look keeps only a wash of colour on land; water stays as it is, for its waves
+      const [col, full] = STYLE[t], alpha = photo && t !== 1 && t !== 2 && t !== 12 ? full * (t === 5 ? 0.6 : 0.3) : full;
       if (t === 1 || t === 2 || t === 6) {
         // soft bank: wet sand by the sea, mud and grass inland
         g.strokeStyle = t === 1 ? "rgba(168,146,108,0.9)" : "rgba(122,138,92,0.7)";
@@ -177,7 +185,7 @@ export function paintTile(
         g.stroke(poly.path);
       }
       // speckle of low canopy inside woods and parks (before the sand, which covers any overlap)
-      if (t === 3 || t === 4) {
+      if (!photo && (t === 3 || t === 4)) {
         g.save();
         g.clip(poly.path, "evenodd");
         const n = poly.type === 4 ? 2600 : 700;
@@ -236,7 +244,7 @@ export function paintTile(
     g.restore();
   }
 
-  groundPlots(g, s, ix, iz, sat, tex);
+  if (!photo) groundPlots(g, s, ix, iz, sat, tex);
   treeShade(g, s, make);
 
   // ---------------- roads ----------------

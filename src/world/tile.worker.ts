@@ -110,7 +110,7 @@ async function tile(m: Extract<ToWorker, { type: "tile" }>) {
     }
     let ground: ImageBitmap | null = null, mask: ImageBitmap | null = null, raw: ArrayBuffer | null = null;
     if (canPaint) {
-      const painted = paintTile(s, m.ix, m.iz, m.tex, m.mask, sat, make);
+      const painted = paintTile(s, m.ix, m.iz, m.tex, m.mask, sat, make, m.photo);
       ground = (painted.ground as OffscreenCanvas).transferToImageBitmap();
       mask = (painted.mask as OffscreenCanvas).transferToImageBitmap();
       transfer.push(ground, mask);

@@ -13,7 +13,7 @@ export type MakeCanvas = (w: number, h: number) => AnyCanvas;
 /** Land tone used where there is no satellite image. */
 export const PLAIN = [188, 180, 164];
 const BORDER = 8;
-const KEEP = 6;
+const KEEP = 10;
 /** metres around the tile that are read: enough for the painter's filter and for buildings on the edge */
 const MARGIN = 30;
 

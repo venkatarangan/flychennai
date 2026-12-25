@@ -34,12 +34,12 @@ test("outside the covered square, and chunks not listed, nothing is fetched", as
   assert.equal(log.urls.length, 0);
 });
 
-test("at most six chunks are kept, the least recently used closed first", async () => {
+test("at most ten chunks are kept, the least recently used closed first", async () => {
   const log = fake(), cache = new FineCache("", info);
-  for (let k = 0; k < 6; k++) await cache.forTile(-16 + 4 * k, 0);
+  for (let k = 0; k < 10; k++) await cache.forTile(-16 + 4 * (k % 8), k < 8 ? 0 : 4);
   await cache.forTile(-16, 0); // chunk 0 is now the freshest
-  assert.equal(log.urls.length, 6);
-  await cache.forTile(8, 0);
+  assert.equal(log.urls.length, 10);
+  await cache.forTile(0, 4);
   await new Promise((r) => setImmediate(r));
   assert.deepEqual(log.closed, ["sat5/1_4.webp"]);
 });

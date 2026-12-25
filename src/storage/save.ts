@@ -39,6 +39,7 @@ export const HIDE_SECONDS = [0, 3, 5, 10] as const;
 export const CARD_SECONDS = [0, 1.5, 2.5, 4, 6] as const;
 export type RoadNamesChoice = "all" | "main" | "off";
 const ROAD_CHOICES: RoadNamesChoice[] = ["all", "main", "off"];
+export type GroundLook = "photo" | "drawn";
 export interface Display {
   /** Seconds before the controls fade, 0 for never, null until chosen. */ hide: number | null;
   /** Whether they also fade while steering. */ steer: boolean;
@@ -46,6 +47,8 @@ export interface Display {
   /** Names painted along the roads. */ roads: RoadNamesChoice;
   /** The small map keeps north up. */ north: boolean;
   /** Camera distance, as Input has it. */ zoom: number;
+  /** The city's ground and roofs: near to the satellite picture, or the softer drawn look. */ ground: GroundLook;
+  /** The maps show the satellite picture. */ satMap: boolean;
 }
 
 export const DEFAULTS: Settings = DEFAULT_SETTINGS;
@@ -310,7 +313,7 @@ export class SaveStore {
     try { v = JSON.parse(this.read(DISPLAY_KEY) ?? "null"); } catch { /* use the defaults */ }
     const o = isObj(v) ? v : {};
     const pick = <T>(x: unknown, list: readonly number[], other: T) => (list.includes(x as number) ? (x as number) : other);
-    return { hide: pick(o.hide, HIDE_SECONDS, null), steer: bool(o.steer, true), card: pick(o.card, CARD_SECONDS, 2.5), roads: oneOf(o.roads, ROAD_CHOICES, "all"), north: bool(o.north, false), zoom: num(o.zoom, 0.6, 3, 1) };
+    return { hide: pick(o.hide, HIDE_SECONDS, null), steer: bool(o.steer, true), card: pick(o.card, CARD_SECONDS, 2.5), roads: oneOf(o.roads, ROAD_CHOICES, "all"), north: bool(o.north, false), zoom: num(o.zoom, 0.6, 3, 1), ground: oneOf(o.ground, ["photo", "drawn"] as GroundLook[], "photo"), satMap: bool(o.satMap, false) };
   }
   setDisplay(d: Display): void { if (this.storage) this.put(DISPLAY_KEY, JSON.stringify(d)); }
 

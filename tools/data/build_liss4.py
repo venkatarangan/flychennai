@@ -261,6 +261,8 @@ def main():
         np.maximum(top, w, out=top)
         report.append(dict(shift=[round(float(s), 1) for s in shift], spread=round(spread, 1)))
         del ratio, w
+    # a small picture of where the detail is used (white) and not (black), to check by eye
+    Image.fromarray((top[::8, ::8] * 255).astype(np.uint8)).save(os.path.join(a.work, "liss-used.png"))
     ratio = np.where(den > 1e-4, num / np.maximum(den, 1e-4), 1)
     ratio = 1 + (ratio - 1) * top          # exactly 1 over sea and outside the scenes
     # keep the mean brightness of Sentinel-2
@@ -279,7 +281,7 @@ def main():
     side = CHUNK // RES
     padded = np.pad(pic, ((BORDER, BORDER), (BORDER, BORDER), (0, 0)), mode="edge")
     keys = [(cx, cz) for cz in range(NC) for cx in range(NC)
-            if (top[cz * side:(cz + 1) * side, cx * side:(cx + 1) * side] > 0.5).mean() > 0.02]
+            if (top[cz * side:(cz + 1) * side, cx * side:(cx + 1) * side] > 0.5).any()]
     if not keys:
         sys.exit("no usable land in the scenes")
 

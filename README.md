@@ -19,6 +19,8 @@ It runs as a static site. There is no server, no account and no tracking.
 - 270 landmarks with Tamil and English names, in 13 collections such as temples, stations and lakes. Fly close to discover them.
 - Four drones: Auto (a flying auto-rickshaw), Mango, Kingfisher and Camera drone.
 - Road and street names written along the roads. Small streets show when you fly low, main roads until about 250 m. They are in English, or in Tamil if you choose Tamil place names. You can turn them off in Settings.
+- Real colours from space: the ground and roofs follow satellite pictures from ISRO (Resourcesat LISS-IV) and Copernicus Sentinel-2. Settings has a softer drawn look too.
+- The map can show the satellite picture instead of the street map.
 - Search (the magnifying glass) finds a place, an area or a road, and the drone flies there from where you are at cruise speed. Local spellings and names such as Mount Road or ECR work too.
 - "Surprise me" flies you slowly round a place picked by chance, new ones first. Steer at any time to take over.
 - Tap a place card, or hold a place's name over the city, to read about it on Wikipedia, copy a map link or a game link, or fly round it.

@@ -19,6 +19,14 @@ export function mapPage(app: App, done: () => void, more: (l: Landmark) => void)
       const pos = (l: Landmark) => ({ x: lonToX(l.lon), z: latToZ(l.lat) });
 
       const info = h("div", { class: "map-info", hidden: true, "aria-live": "polite" });
+      const credit = h("p", { class: "map-credit", hidden: true }, app.isro ? "ISRO-IRS \u00b7 Copernicus Sentinel data 2026" : "Copernicus Sentinel data 2026");
+      const kinds: [boolean, string][] = [[false, "Map"], [true, "Satellite"]];
+      const layer = h("div", { class: "map-layer", role: "group", "aria-label": "Kind of map", hidden: !app.map?.photo },
+        ...kinds.map(([sat, name]) => h("button", { type: "button", "aria-pressed": String(app.display().satMap === sat), onclick: (e: Event) => {
+          app.setDisplay({ satMap: sat });
+          for (const b of layer.children) b.setAttribute("aria-pressed", String(b === e.currentTarget));
+          zoomAt(1);
+        } }, name)));
       const list = h("ul", { class: "place-list" });
       const search = h("input", { type: "search", placeholder: "Search places", "aria-label": "Search places" });
       const filter = h("select", { "aria-label": "Kind of place" }, h("option", { value: "" }, "All kinds"),
@@ -34,7 +42,8 @@ export function mapPage(app: App, done: () => void, more: (l: Landmark) => void)
         view.h = box.clientHeight;
         if (!view.w || !view.h) return;
         const g = sizeCanvas(canvas, view.w, view.h);
-        drawMap(g, app.map, view);
+        drawMap(g, app.map, view, app.display().satMap);
+        credit.hidden = !app.display().satMap;
         const [ox, oz] = toScreen(view, 0, 0);
         g.beginPath();
         g.arc(ox, oz, WORLD_RADIUS * view.scale, 0, Math.PI * 2);
@@ -78,9 +87,11 @@ export function mapPage(app: App, done: () => void, more: (l: Landmark) => void)
         drawDrone(g, dx, dy, f.heading, 12);
       };
 
+      /** The satellite picture has nothing more to show closer than this. */
+      const closest = () => (app.display().satMap ? 0.6 : 1.2);
       const zoomAt = (factor: number, px = view.w / 2, py = view.h / 2) => {
         const wx = (px - view.w / 2) / view.scale + view.cx, wz = (py - view.h / 2) / view.scale + view.cz;
-        view.scale = clamp(view.scale * factor, 0.018, 1.2);
+        view.scale = clamp(view.scale * factor, 0.018, closest());
         view.cx = clamp(wx - (px - view.w / 2) / view.scale, -16000, 16000);
         view.cz = clamp(wz - (py - view.h / 2) / view.scale, -16000, 16000);
         draw();
@@ -169,7 +180,7 @@ export function mapPage(app: App, done: () => void, more: (l: Landmark) => void)
             h("button", { type: "button", class: "icon-btn", "aria-label": "Zoom in", onclick: () => zoomAt(1.5) }, "+"),
             h("button", { type: "button", class: "icon-btn", "aria-label": "Zoom out", onclick: () => zoomAt(1 / 1.5) }, "\u2212"),
             iconButton("pin", "Centre on the drone", () => { view.cx = f.x; view.cz = f.z; draw(); })),
-          info),
+          layer, credit, info),
         h("div", { class: "map-side" },
           h("p", { class: "quiet" }, `${count} of ${app.landmarks.length} places discovered`),
           filter, search, list)));
@@ -177,7 +188,9 @@ export function mapPage(app: App, done: () => void, more: (l: Landmark) => void)
       const ro = new ResizeObserver(draw);
       ro.observe(canvas.parentElement!);
       app.map?.image.addEventListener("load", draw);
-      return () => { ro.disconnect(); app.map?.image.removeEventListener("load", draw); };
+      const photo = app.map?.photo;
+      if (photo) photo.changed = draw;
+      return () => { ro.disconnect(); if (photo) photo.changed = null; app.map?.image.removeEventListener("load", draw); };
     },
   };
 }

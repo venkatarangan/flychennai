@@ -1,7 +1,7 @@
 /** Menu pages: save points, trips, settings, export and import, help and credits. */
 import { CATEGORIES, DRONES, SOUNDS, TIME_PRESETS, type CategoryId, type DroneId, type SoundId, type QualityId, type LabelLanguage, type SaveFile, type SavePoint, type Trip } from "../core/types.ts";
 import { categoryIcon, DRONE_PICTURES } from "./icons.ts";
-import { CARD_SECONDS, HIDE_SECONDS, pathSegments, type RoadNamesChoice } from "../storage/save.ts";
+import { CARD_SECONDS, HIDE_SECONDS, pathSegments, type RoadNamesChoice, type GroundLook } from "../storage/save.ts";
 import { MIN_TRIP_M } from "../storage/trip.ts";
 import brand from "../assets/logo.webp";
 import logo from "../assets/mangoidiots-logo.png";
@@ -301,6 +301,7 @@ export class Menu {
         const drone = DRONES.find((x) => x.id === s.drone)?.en ?? "", sound = SOUNDS.find((x) => x.id === s.sound)?.en ?? "";
         body.append(h("div", { class: "groups" }, h("div", {},
           group("City view",
+            select("Ground", d.ground, [["photo", "Satellite photo"], ["drawn", "Drawn"]], (v) => app.setDisplay({ ground: v as GroundLook })),
             select("Time of day", s.time, TIME_PRESETS.map((t) => [t.id, `${t.en} (${t.ta})`]), (v) => app.setTime(v as SaveFile["settings"]["time"])),
             select("Picture quality", s.quality, [["auto", "Automatic"], ["low", "Low, for older phones"], ["medium", "Medium"], ["high", "High"]], (v) => app.updateSettings({ quality: v as QualityId }))),
           group("Names over the city",

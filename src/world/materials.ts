@@ -14,6 +14,8 @@ export function makeUniforms() {
     uFoam: { value: new THREE.Color() },
     /** irradiance on flat ground / PI, to light the far land like the Lambert tiles */
     uLandLight: { value: new THREE.Color() },
+    /** 1 = the satellite look */
+    uPhoto: { value: 0 },
   };
 }
 export type Uniforms = ReturnType<typeof makeUniforms>;
@@ -163,7 +165,7 @@ export function groundMaterial(u: Uniforms, map: THREE.Texture, mask: { value: T
 export function buildingMaterial(u: Uniforms) {
   const m = new THREE.MeshLambertMaterial({ flatShading: true });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uNight: u.uNight, uZenith: u.uZenith, uHorizon: u.uHorizon });
+    Object.assign(sh.uniforms, { uNight: u.uNight, uZenith: u.uZenith, uHorizon: u.uHorizon, uPhoto: u.uPhoto });
     sh.vertexShader = /* glsl */ `
       attribute float aH;
       attribute vec4 aInfo;
@@ -182,6 +184,7 @@ export function buildingMaterial(u: Uniforms) {
         vPack = vec3(aInfo.zw, vRoof);`);
     sh.fragmentShader = /* glsl */ `
       uniform float uNight;
+      uniform float uPhoto;
       uniform vec3 uZenith, uHorizon;
       varying vec3 vLoc;
       varying vec3 vB;
@@ -256,7 +259,10 @@ export function buildingMaterial(u: Uniforms) {
             if (vPack.z > 0.5 && word > 0.5) {
               // the colour the satellite saw here: red 5, green 5, blue 4 bits, weight 2
               vec3 sat = vec3(floor(word / 2048.0) / 31.0, mod(floor(word / 64.0), 32.0) / 31.0, mod(floor(word / 4.0), 16.0) / 15.0);
-              col = mix(col, pow(sat, vec3(2.2)), 0.32 + 0.14 * mod(word, 4.0));
+              // build.ts squeezed the brightness into the roofs' own range: the satellite look opens it again
+              float light = dot(sat, vec3(0.3, 0.59, 0.11));
+              vec3 real = clamp(sat - light + 0.55 + (light - 0.69) * 1.35, 0.1, 1.0);
+              col = mix(col, pow(mix(sat, real, uPhoto), vec3(2.2)), mix(0.32 + 0.14 * mod(word, 4.0), 0.86, uPhoto));
             }
             float grime = fcNoiseAA(vLoc.xz * 0.28 + seed) * 0.6 + fcNoiseAA(vLoc.xz * 1.3) * 0.4;
             col *= 0.8 + 0.34 * grime;
@@ -418,6 +424,7 @@ export function backdropMaterial(u: Uniforms, wide: { value: THREE.Texture }, oc
       uniform sampler2D uOcean;
       uniform vec3 uInfo;   // x0, z0, size
       uniform vec3 uLandLight;
+      uniform float uPhoto;
       varying vec3 vFcWorld;
       #include <fog_pars_fragment>
       ` + NOISE + WATER + /* glsl */ `
@@ -429,11 +436,13 @@ export function backdropMaterial(u: Uniforms, wide: { value: THREE.Texture }, oc
         vec3 s = texture2D(uWide, cuv).rgb;
         // same warming as the near ground (paint.ts), then a speckle of roofs and trees
         float green = clamp((s.g - max(s.r, s.b)) / 0.055, 0.0, 1.0);
-        s = mix(s, vec3(0.737, 0.706, 0.643), 0.6 * (1.0 - 0.75 * green));
+        s = mix(s, vec3(0.737, 0.706, 0.643), mix(0.6, 0.12, uPhoto) * (1.0 - 0.75 * green));
+        float lit = dot(s, vec3(0.3, 0.59, 0.11));
+        s = mix(s, mix(vec3(lit), s, 0.72 + 0.28 * green) + 0.1 * (1.0 - lit) * (1.0 - lit), uPhoto);
         vec3 alb = pow(s, vec3(2.2));
         float a = fcNoiseAA(wp / 17.0), b = fcNoiseAA(wp / 61.0 + 5.0), c = fcNoiseAA(wp / 9.0 + 11.0);
-        alb *= 0.8 + 0.28 * a + 0.12 * b;
-        alb = mix(alb, vec3(0.62, 0.55, 0.45), smoothstep(0.66, 0.9, c) * (1.0 - green) * 0.6);
+        alb *= mix(0.8 + 0.28 * a + 0.12 * b, 1.0, uPhoto * 0.7);
+        alb = mix(alb, vec3(0.62, 0.55, 0.45), smoothstep(0.66, 0.9, c) * (1.0 - green) * 0.6 * (1.0 - uPhoto));
         vec3 land = alb * uLandLight;
         float dots = smoothstep(0.7, 0.95, fcNoise(wp / 13.0));
         float aa = smoothstep(0.3, 0.9, fwidth(wp.x / 13.0) + fwidth(wp.y / 13.0));
