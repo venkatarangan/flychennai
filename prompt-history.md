@@ -16,7 +16,7 @@ A browser drone simulator over Chennai, one of the mangoidiots.com games, hosted
 ## Standing rules
 
 - A new version goes live only when the owner says so. It is tried in a private preview first.
-- The repository stays private and holds no personal details.
+- The repository is public, so nothing private goes in it. It moved to a fresh one on 25 December 2026, with the history up to 2.6.1.
 - Public data only, credited. No live imagery service: Esri's terms do not allow storing its pictures.
 - Byline: "A free drone flight simulator". The Auto drone and Sea breeze are the defaults.
 

@@ -7,7 +7,7 @@ Version 2.6.1, 25 December 2026.
 | Item | Status |
 |---|---|
 | Website | Live at https://flychennai.mangoidiots.com. A new version goes live only when the workflow is run, and the owner decides when |
-| Repository | Private. `main` is the only branch |
+| Repository | Public. `main` is the only branch |
 | ISRO images | In the satellite map as `public/data/sat5`. The original scenes are not needed; `docs/ISRO-IMAGES.md` says how to get them again |
 | Next version | Nothing planned |
 
@@ -52,6 +52,6 @@ Continue FlyChennai, a browser drone flight simulator over Chennai.
 Read docs/HANDOVER.md, README.md, docs/DESIGN.md, docs/DESIGN-V2.md and prompt-history.md.
 Keep it a static site with no tracking and no requests to other sites. Use public data only and keep the
 credits. Store no personal details. Add decisions to prompt-history.md. Commit to main and push.
-Publish the site or make the repository public only when I ask.
+The repository is public, so nothing private goes in it. Publish the site only when I ask.
 My next task is:
 ```
