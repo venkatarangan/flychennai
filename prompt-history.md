@@ -100,6 +100,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 28. > Go ahead.
    - Outcome (2.1.0): on phones and tablets the controls fade after 5 seconds, or after 3 seconds of steering. A tap on the view brings them back. Both sticks work while hidden. A switch in Settings turns it off.
 
+29. > All fine. The landmark detail cards can hide away a bit sooner. Give controls to set these behaviours in settings.
+   - Outcome (2.1.1): cards go after 2.5 seconds. Settings has the time before controls hide, whether they hide while steering, and how long place cards stay.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

@@ -33,8 +33,15 @@ const DRONE_IDS: DroneId[] = DRONES.map((d) => d.id);
 const SOUND_IDS: SoundId[] = SOUNDS.map((d) => d.id);
 /** A small choice of this browser alone, not part of a save: the nearest-place pointer. */
 export const POINTER_KEY = "flychennai:v1:pointer";
-/** Another choice of this browser alone, as it suits phones and not computers: hiding the controls in flight. */
-export const AUTOHIDE_KEY = "flychennai:v1:autohide";
+/** More choices of this browser alone, as they suit a screen and not a person: what shows in flight, and for how long. */
+export const DISPLAY_KEY = "flychennai:v1:display";
+export const HIDE_SECONDS = [0, 3, 5, 10] as const;
+export const CARD_SECONDS = [0, 1.5, 2.5, 4, 6] as const;
+export interface Display {
+  /** Seconds before the controls fade, 0 for never, null until chosen. */ hide: number | null;
+  /** Whether they also fade while steering. */ steer: boolean;
+  /** Seconds a place card stays, 0 for no cards. */ card: number;
+}
 
 export const DEFAULTS: Settings = DEFAULT_SETTINGS;
 
@@ -293,12 +300,14 @@ export class SaveStore {
   }
 
   /** On unless switched off. */
-  /** Null until the person has chosen. */
-  get autoHide(): boolean | null {
-    const v = this.read(AUTOHIDE_KEY);
-    return v === "on" ? true : v === "off" ? false : null;
+  get display(): Display {
+    let v: unknown = null;
+    try { v = JSON.parse(this.read(DISPLAY_KEY) ?? "null"); } catch { /* use the defaults */ }
+    const o = isObj(v) ? v : {};
+    const pick = <T>(x: unknown, list: readonly number[], other: T) => (list.includes(x as number) ? (x as number) : other);
+    return { hide: pick(o.hide, HIDE_SECONDS, null), steer: bool(o.steer, true), card: pick(o.card, CARD_SECONDS, 2.5) };
   }
-  setAutoHide(on: boolean): void { if (this.storage) this.put(AUTOHIDE_KEY, on ? "on" : "off"); }
+  setDisplay(d: Display): void { if (this.storage) this.put(DISPLAY_KEY, JSON.stringify(d)); }
 
   get pointer(): boolean { return this.read(POINTER_KEY) !== "off"; }
   setPointer(on: boolean): void {

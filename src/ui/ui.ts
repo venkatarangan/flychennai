@@ -77,7 +77,10 @@ export class UI {
   tick(now: number): void {
     const { hud, root, fade } = this;
     const busy = this.dialogs.isOpen || hud.panelOpen || hud.hintOpen || (this.tabbing && hud.el.contains(document.activeElement));
-    fade.tick(now, this.app.autoHideOn(), busy);
+    const { hide, steer } = this.app.display();
+    fade.idleMs = hide * 1000;
+    fade.steerMs = steer ? hide * 600 : 0;
+    fade.tick(now, busy);
     if (hud.bare !== fade.hidden) {
       hud.bare = fade.hidden;
       root.classList.toggle("bare", fade.hidden);
@@ -109,6 +112,7 @@ export class UI {
 
   /** A newly found place. Several in a row take turns, so at most one of these shows at a time. */
   discovery(title: string, body: string, taText: string): void {
+    if (!this.app.display().card) return;
     this.found.push({ title, body, taText });
     if (!this.foundShowing) this.nextDiscovery();
   }
@@ -129,7 +133,8 @@ export class UI {
       clearTimeout(timer);
       timer = window.setTimeout(() => { card.remove(); this.nextDiscovery(); }, ms);
     };
-    closeIn(this.found.length ? 2500 : 3500);
+    // Shorter while others wait their turn.
+    closeIn(this.app.display().card * (this.found.length ? 700 : 1000));
     // Press and hold keeps the card up for reading; it goes shortly after letting go.
     card.addEventListener("pointerdown", (e) => {
       clearTimeout(timer);

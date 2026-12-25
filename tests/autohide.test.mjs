@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { AutoHide } from "../src/ui/autohide.ts";
 
 /** Runs the clock in 50 ms frames from a to b. */
-const run = (h, a, b, on = true, busy = false) => { for (let t = a; t <= b; t += 50) h.tick(t, on, busy); };
+const run = (h, a, b, busy = false) => { for (let t = a; t <= b; t += 50) h.tick(t, busy); };
 const hiddenOne = () => { const h = new AutoHide(); h.show(0); run(h, 0, 5100); assert.ok(h.hidden); return h; };
 
 test("fades after five idle seconds, and never when off or busy", () => {
   const h = new AutoHide();
   h.show(0); run(h, 0, 4900); assert.equal(h.hidden, false);
   run(h, 4950, 5100); assert.equal(h.hidden, true);
-  const off = new AutoHide(); run(off, 0, 20000, false); assert.equal(off.hidden, false);
-  const busy = new AutoHide(); run(busy, 0, 20000, true, true); assert.equal(busy.hidden, false);
+  const off = new AutoHide(); off.idleMs = 0; run(off, 0, 20000); assert.equal(off.hidden, false);
+  const busy = new AutoHide(); run(busy, 0, 20000, true); assert.equal(busy.hidden, false);
 });
 
 test("fades after three seconds of steering, with the finger still down, and stays hidden after", () => {
@@ -52,4 +52,12 @@ test("a finger on another control keeps everything up", () => {
   const h = new AutoHide();
   h.show(0); h.press(1, "control", 0, 0, 1000); run(h, 1000, 20000); assert.equal(h.hidden, false);
   h.lift(1, 20000); run(h, 20000, 25200); assert.equal(h.hidden, true);
+});
+
+test("with steering left out, a held stick keeps the controls up until it is let go", () => {
+  const h = new AutoHide();
+  h.steerMs = 0;
+  h.show(0); h.press(1, "fly", 0, 0, 1000); run(h, 1000, 15000); assert.equal(h.hidden, false);
+  h.lift(1, 15000); run(h, 15000, 19900); assert.equal(h.hidden, false);
+  run(h, 19950, 20200); assert.equal(h.hidden, true);
 });

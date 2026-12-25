@@ -2,7 +2,6 @@
 /** fly: a stick or hold button. view: the city. control: anything else that can be pressed. */
 export type PressKind = "fly" | "view" | "control";
 
-const IDLE_MS = 5000, STEER_MS = 3000;
 /** Starting to steer leaves the controls up at least this long. */
 const MIN_MS = 1500;
 /** Presses on the sticks closer together than this are one stretch of steering. */
@@ -13,6 +12,9 @@ interface Press { kind: PressKind; x: number; y: number; at: number; moved: bool
 
 export class AutoHide {
   hidden = false;
+  /** Wait before fading, and the shorter wait while steering. 0 means never. */
+  idleMs = 5000;
+  steerMs = 3000;
   private last = 0;
   private guard = 0;
   private steered = -Infinity;
@@ -30,9 +32,9 @@ export class AutoHide {
   press(id: number, kind: PressKind, x: number, y: number, now: number): void {
     this.presses.set(id, { kind, x, y, at: now, moved: false, wakes: this.hidden && kind !== "fly", woke: false });
     if (this.hidden) return;
-    if (kind !== "fly") this.last = now;
+    if (kind !== "fly" || !this.steerMs) this.last = now;
     else {
-      if (now - this.steered > DAB_MS) this.last = Math.max(this.last, now - STEER_MS + MIN_MS);
+      if (now - this.steered > DAB_MS) this.last = Math.max(this.last, now - this.steerMs + MIN_MS);
       this.steered = now;
     }
   }
@@ -49,16 +51,16 @@ export class AutoHide {
     if (p.kind === "fly") this.steered = now;
     if (p.woke) this.guard = now + GUARD_MS;
     else if (p.wakes && !p.moved && this.hidden) { this.show(now); this.guard = now + GUARD_MS; }
-    else if (!this.hidden && p.kind !== "fly") this.last = now;
+    else if (!this.hidden && (p.kind !== "fly" || !this.steerMs)) this.last = now;
   }
 
   /** busy: a menu, list or tip is open, so nothing should fade. */
-  tick(now: number, on: boolean, busy: boolean): void {
+  tick(now: number, busy: boolean): void {
     const held = [...this.presses.values()];
-    if (!on || busy || held.some((p) => p.kind === "control" && !p.wakes)) { this.show(now); return; }
+    if (!this.idleMs || busy || held.some((p) => (p.kind === "control" || (p.kind === "fly" && !this.steerMs && !this.hidden)) && !p.wakes)) { this.show(now); return; }
     if (this.hidden) {
       const p = held.find((q) => q.wakes && !q.woke && !q.moved && now - q.at > HOLD_MS);
       if (p) { p.woke = true; this.show(now); }
-    } else if (now - this.last > (held.length || now - this.steered < DAB_MS ? STEER_MS : IDLE_MS)) this.hidden = true;
+    } else if (now - this.last > (this.steerMs && (held.length || now - this.steered < DAB_MS) ? this.steerMs : this.idleMs)) this.hidden = true;
   }
 }

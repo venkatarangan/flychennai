@@ -1,7 +1,7 @@
 /** Menu pages: save points, trips, settings, export and import, help and credits. */
 import { CATEGORIES, DRONES, SOUNDS, TIME_PRESETS, type CategoryId, type DroneId, type SoundId, type QualityId, type LabelLanguage, type SaveFile, type SavePoint, type Trip } from "../core/types.ts";
 import { categoryIcon, DRONE_PICTURES } from "./icons.ts";
-import { pathSegments } from "../storage/save.ts";
+import { CARD_SECONDS, HIDE_SECONDS, pathSegments } from "../storage/save.ts";
 import { MIN_TRIP_M } from "../storage/trip.ts";
 import brand from "../assets/logo.webp";
 import logo from "../assets/mangoidiots-logo.png";
@@ -274,6 +274,9 @@ export class Menu {
           const el = h("input", { type: "checkbox", checked: value, onchange: () => set(el.checked) });
           return h("label", { class: "field check" }, el, h("span", {}, label));
         };
+        const d = app.display();
+        const steer = check("Hide them while steering too", d.steer, (v) => app.setDisplay({ steer: v }));
+        steer.hidden = !d.hide;
         const volume = h("input", { type: "range", min: 0, max: 1, step: 0.05, value: s.volume, oninput: () => app.updateSettings({ volume: Number(volume.value) }) });
         body.append(
           select("Time of day", s.time, TIME_PRESETS.map((t) => [t.id, `${t.en} (${t.ta})`]), (v) => app.setTime(v as SaveFile["settings"]["time"])),
@@ -284,7 +287,9 @@ export class Menu {
           h("label", { class: "field" }, h("span", {}, "Volume"), volume),
           check("Swap up and down controls", s.invertClimb, (v) => app.updateSettings({ invertClimb: v })),
           check("Point to the nearest place to find", app.pointerOn(), (v) => app.setPointer(v)),
-          check("Hide controls while flying", app.autoHideOn(), (v) => app.setAutoHide(v)));
+          select("Hide controls while flying", String(d.hide), HIDE_SECONDS.map((n) => [String(n), n ? `After ${n} seconds` : "Never"]), (v) => { app.setDisplay({ hide: Number(v) }); steer.hidden = v === "0"; }),
+          steer,
+          select("Place cards stay for", String(d.card), CARD_SECONDS.map((n) => [String(n), n ? `${n} seconds` : "Do not show"]), (v) => app.setDisplay({ card: Number(v) })));
       },
     };
   }
@@ -398,7 +403,7 @@ export class Menu {
             h("dt", {}, "Left stick"), h("dd", {}, "Up and down for speed, sideways to turn"),
             h("dt", {}, "Right stick"), h("dd", {}, "Up and down to climb or descend, sideways to look"),
             h("dt", {}, "Boost and Stop"), h("dd", {}, "Hold to go fast, or to hover"),
-            h("dt", {}, "Hidden controls"), h("dd", {}, "They fade while you fly. Tap the view to bring them back. The sticks still work while hidden. You can turn this off in Settings.")));
+            h("dt", {}, "Hidden controls"), h("dd", {}, "They fade while you fly. Tap the view to bring them back. The sticks still work while hidden. Settings has the timing, and a way to turn it off.")));
       },
     };
   }

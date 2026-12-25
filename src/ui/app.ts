@@ -1,5 +1,6 @@
 /** What the interface may ask of the game. main.ts implements it. */
 import type { AreaName, FlightState, Landmark, SaveFile, Settings, TimeId } from "../core/types.ts";
+import type { Display } from "../storage/save.ts";
 
 export interface MapInfo { image: HTMLImageElement; x0: number; z0: number; size: number }
 
@@ -16,9 +17,9 @@ export interface App {
   readonly isro: boolean;
   pointerOn(): boolean;
   setPointer(on: boolean): void;
-  /** Whether the controls fade away in flight. */
-  autoHideOn(): boolean;
-  setAutoHide(on: boolean): void;
+  /** What shows in flight, and for how long. */
+  display(): Display & { hide: number };
+  setDisplay(patch: Partial<Display>): void;
   area(x: number, z: number): AreaName | null;
   placeName(x: number, z: number): string;
 

@@ -1,6 +1,6 @@
 # FlyChennai handover
 
-Use this to continue the work on another PC, or in a new Claude session. It is written for version 2.1.0.
+Use this to continue the work on another PC, or in a new Claude session. It is written for version 2.1.1.
 
 ## Where things stand
 
@@ -98,7 +98,7 @@ python tools/data/build_liss4.py --liss first.zip --liss second.zip
 - The Auto drone's black top is hard to see against a dark sky.
 - The surf has a small notch at one map edge near the beach.
 - Metro Phase 2 stations are left out until they are confirmed open.
-- The settings for the nearest-place pointer and for hiding the controls are not part of an exported save.
+- The settings for the nearest-place pointer, hiding the controls and place card time are not part of an exported save.
 
 ## Prompt for a new Claude session
 
