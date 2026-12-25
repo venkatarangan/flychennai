@@ -464,17 +464,19 @@ export class Menu {
     return {
       title: "About and credits",
       render: (body) => {
-        const isro = this.app.isro ? " The satellite map takes its finer detail from ISRO-IRS imagery." : "";
+        const isro = this.app.isro ? " Satellite map detail: ISRO-IRS (Resourcesat-2A LISS-IV)." : "";
+        const out = (href: string, text: string) => h("a", { href, target: "_blank", rel: "noopener" }, text);
         body.append(
           h("img", { src: brand, alt: "FlyChennai", class: "about-brand" }),
           h("p", { class: "byline" }, "A free drone flight simulator"),
           h("p", {}, "FlyChennai is a relaxed drone flight over Chennai, starting at Marina Beach. There are no scores and no timers. You fly, look around and get to know the city. ", ta("சென்னை மேல் பறப்போம்.")),
-          h("h3", {}, "What you can do"),
-          h("ul", {},
-            h("li", {}, `Find ${this.app.landmarks.length} places and fill your collections.`),
-            h("li", {}, "Choose your drone and the sound around it."),
-            h("li", {}, "See the city at six times of day."),
-            h("li", {}, "Save spots, keep your trips and export them.")),
+          h("h3", {}, "Public data only"),
+          h("p", {}, "FlyChennai is built entirely from data its publishers have already made public. The satellite map uses ISRO's Resourcesat-2A images at 5 metres per pixel, and Copernicus Sentinel-2 at 10 metres. Under the ",
+            out("https://www.isro.gov.in/media_isro/pdf/IndianSpacePolicy2023.pdf", "Indian Space Policy 2023"),
+            ", ISRO's remote sensing data of 5 metres and coarser is free and open to all, through its ",
+            out("https://bhoonidhi.nrsc.gov.in", "Bhoonidhi"), " portal."),
+          h("p", {}, "One pixel is larger than a car, so people and cars cannot be seen, and nothing is live: the ISRO images are from 15 March 2025. Google Maps and Esri already show the city far more sharply. Esri's pictures of central Chennai are about 0.3 metres per pixel, roughly 15 times finer."),
+          h("p", {}, "Buildings are simple shapes with estimated heights, and the cars, boats and trees are decoration. FlyChennai is not connected with or endorsed by ISRO or any government body."),
           h("h3", {}, "Privacy"),
           h("p", {}, "Your trips and settings stay in this browser. Nothing is sent anywhere."),
           h("p", {}, "Names, heights and buildings may be out of date or wrong. This is a game, not a map for real navigation or real drone flying."),

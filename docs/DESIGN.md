@@ -4,16 +4,14 @@ A relaxed drone flight over real Chennai. Static site (Vite + TypeScript + three
 No server, no accounts, no analytics, no runtime requests to other hosts. Everything is relative-path (`base: "./"`).
 
 ## Why three.js
-Almost all of this game is custom geometry: 580k buildings with a hand-packed vertex format and one shader. We need a thin,
-tree-shakeable renderer, not physics, editor or scene formats. three.js is the lightest engine that gives shadows, fog,
-instancing and full control of vertex data.
+Nearly all geometry is custom: 580k buildings in a hand-packed vertex format with one shader. That needs a thin renderer with shadows, fog and instancing, not an engine with physics and scene formats.
 
 ## World frame (src/core/geo.ts)
 +X east, +Z south, +Y up, metres. Origin 80.2825 E, 13.0500 N. Tiles are 1000 m squares, `ix=floor(x/1000)`, `iz=floor(z/1000)`.
 Heading 0 = north, clockwise; forward = (sin h, 0, -cos h). Sea level y = 0. Playable radius 15 km; tiles exist to 16 km.
 
 ## Data files (public/data)
-- `manifest.json`: `{version, builtAt, origin:[lon,lat], tiles:["ix_iz",...], sat:{core:{file,x0,z0,size}, wide:{file,x0,z0,size}}, map:{file,x0,z0,size}, stats:{buildings,trees,...}}`.
+- `manifest.json`: `{version, builtAt, origin:[lon,lat], tiles:["ix_iz",...], sat:{core:{file,x0,z0,size}, wide:{file,x0,z0,size}, map:{...ISRO squares, see DESIGN-V2.md}}, map:{file,x0,z0,size}, stats:{buildings,trees,...}}`.
   x0,z0 = world metres of the image's north-west corner; size = metres per side (square images).
 - `sat-core.webp` 3200x3200 at 10 m/px (32 km square centred on origin). `sat-wide.webp` 2200x2200 at 20 m/px (44 km square).
   Sentinel-2 true colour, colour graded: natural, slightly warm, not dark. Sea pixels flattened to a clean blue-green.
@@ -63,7 +61,7 @@ One worker (`tile.worker.ts`) fetches, gunzips and builds transferable buffers; 
   area colours, then crisp water, parks, sand, pitches, roads with casings, lane marks on big roads, rail lines, runway markings.
   Texture 2048/1024/512 by distance and quality. A second small mask texture: R water, G road light, B ocean. Ocean fragments are discarded so the sea
   plane shows with a sharp shoreline; water fragments get sky reflection and glint; G glows warm at night.
-- **Sea**: one large plane following the camera at y = 0, animated waves by shader, foam near shore if cheap.
+- **Sea**: one large plane following the camera at y = 0, animated waves by shader, foam near shore.
 - **Far land**: `sat-wide.webp` on a big plane slightly below, fading into fog, so the horizon is never empty.
 - **Trees**: instanced low-poly crowns and palms, near tiles only. **Decks**: flyovers and metro viaducts with piers.
 - **Sky**: gradient dome with sun disc and glow, moon and stars; hemisphere + directional light; fog colour matches the horizon.

@@ -36,8 +36,7 @@ Imagery band caches (`s2_*.npy`) are reused if present.
 
 ## 5 m detail from ISRO LISS-IV (optional)
 
-Download one or two cloud-free Resourcesat-2/2A **LISS4 MX70 L2** scenes over Chennai (free, from ISRO's Bhoonidhi
-portal). Each zip holds `BAND2.tif` (green), `BAND3.tif` (red), `BAND4.tif` (NIR) as 16-bit UTM GeoTIFFs and
+`docs/ISRO-IMAGES.md` says which scenes to download. Each zip holds `BAND2.tif` (green), `BAND3.tif` (red), `BAND4.tif` (NIR) as 16-bit UTM GeoTIFFs and
 `BAND_META.txt`. Then, after the steps above:
 
 ```sh
@@ -53,8 +52,7 @@ offset, spread and cloud share before committing. `build_tiles.py` rewrites `man
 it. To go back, delete `public/data/sat5` and the `sat.map` entry. When `sat.map` exists the game must show the
 credit "ISRO-IRS".
 
-The game fetches only the chunks under tiles near the drone, keeps at most six decoded, falls back to `sat-core.webp`
-where there is none, and uses none at all on low quality.
+Only the satellite map loads the squares. It falls back to `sat-core.webp` where there is none.
 
 ## Method notes
 
@@ -72,6 +70,6 @@ where there is none, and uses none at all on low quality.
 - Google Open Buildings 2.5D Temporal (CC BY 4.0).
 - Copernicus DEM GLO-30 (c) DLR/Airbus, provided under Copernicus by the European Union and ESA.
 - Contains modified Copernicus Sentinel data 2026.
-- ISRO-IRS (Resourcesat LISS-IV), only when `sat5` is present.
+- ISRO-IRS (Resourcesat-2A LISS-IV, 15 March 2025), open data under the Indian Space Policy 2023.
 
 `mk_landmarks.py` writes `src/landmarks/landmarks.json` (names, positions, models and the points whose buildings are left out). Run it before `build_all.py` when landmarks change.
