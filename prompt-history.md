@@ -89,6 +89,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 23. > Remove my name
    - Outcome: the commit history on `main` was rewritten without the personal name. No files changed, but every commit has a new ID, so older copies of the repository must be downloaded again.
 
+24. > give me a local zip file with the handover
+   - Outcome: a zip of the whole project, its Git history and the handover guide.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

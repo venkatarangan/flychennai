@@ -28,6 +28,8 @@ npm run dev
 
 4. Open the address it prints, normally http://localhost:5173.
 
+If you have the handover zip instead, unzip it, open a terminal in the `flychennai` folder, and run `npm install` and `npm run dev`. The zip includes the Git history, so `git pull` brings in newer changes once you are signed in to GitHub. It does not include the ISRO images or the source data for rebuilding the map.
+
 Other commands:
 
 | Command | What it does |
