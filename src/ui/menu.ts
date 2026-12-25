@@ -49,35 +49,52 @@ export class Menu {
 
   main(): Page {
     return {
-      title: "Paused",
+      title: "Menu",
+      roomy: true,
+      mark: this.makerMark(),
       render: (body) => {
         const app = this.app;
         const item = (label: string, act: () => void, cls = "btn row") => button(label, act, cls);
-        body.append(h("div", { class: "stack" },
-          item("Resume flight", () => this.dialogs.close(), "btn primary row"),
-          item("Map and places", () => this.go(mapPage(app, () => this.dialogs.close(), (l) => this.go(placePage(app, l, () => this.dialogs.close()))))),
-          item("Search and fly there", () => this.go(searchPage(app, () => this.dialogs.close()))),
-          item("Surprise me", () => { app.surprise(); this.dialogs.close(); }),
-          item("Drone and sound", () => this.go(this.choices())),
-          item("Collections", () => this.go(this.collections())),
+        const group = (title: string, ...items: HTMLElement[]) =>
+          h("section", { class: "group" }, h("h3", {}, title), h("div", { class: "stack" }, ...items));
+        const trip = app.tripDistance() > 0 && h("div", { class: "trip-now" },
+          h("span", {}, `This trip: ${km(app.tripDistance())}`),
+          button("End this trip", () => {
+            const long = app.tripDistance() >= MIN_TRIP_M;
+            app.endTrip();
+            this.notify(long ? "Trip saved to My trips." : "That trip was under 100 m, so it was not kept.");
+            this.dialogs.refresh();
+          }));
+        const flights = group("My flights",
           item("Save points", () => this.go(this.saves())),
           item("My trips", () => this.go(this.trips())),
-          item("Settings", () => this.go(this.settings())),
-          item("Export my data", () => this.go(this.exportPage())),
-          item("Import a save", () => this.go(this.importPage())),
-          item("Controls", () => this.go(this.help())),
-          item("Start again at Marina", () => { app.startMarina(); this.dialogs.close(); })),
-          h("div", { class: "trip-now" },
-            h("span", {}, app.tripDistance() > 0 ? `This trip: ${km(app.tripDistance())}` : "A trip starts when you move."),
-            app.tripDistance() > 0 && button("End this trip", () => {
-              const long = app.tripDistance() >= MIN_TRIP_M;
-              app.endTrip();
-              this.notify(long ? "Trip saved to My trips." : "That trip was under 100 m, so it was not kept.");
-              this.dialogs.refresh();
-            })),
+          item("Collections", () => this.go(this.collections())));
+        if (trip) flights.append(trip);
+        body.append(
+          item("Resume flight", () => this.dialogs.close(), "btn primary resume"),
+          h("div", { class: "groups" },
+            h("div", {},
+              group("Go somewhere",
+                item("Map and places", () => this.go(mapPage(app, () => this.dialogs.close(), (l) => this.go(placePage(app, l, () => this.dialogs.close()))))),
+                item("Search", () => this.go(searchPage(app, () => this.dialogs.close()))),
+                item("Surprise me", () => { app.surprise(); this.dialogs.close(); }),
+                item("Back to Marina", () => { app.startMarina(); this.dialogs.close(); })),
+              flights),
+            h("div", {},
+              group("Settings and help",
+                item("Settings", () => this.go(this.settings())),
+                item("Drone and sound", () => this.go(this.choices())),
+                item("Controls", () => this.go(this.help()))),
+              group("My data",
+                item("Export my data", () => this.go(this.exportPage())),
+                item("Import a save", () => this.go(this.importPage()))))),
           this.aboutRow());
       },
     };
+  }
+
+  private makerMark(): HTMLElement {
+    return h("a", { href: "https://mangoidiots.com/", target: "_blank", rel: "noopener" }, h("img", { src: logo, alt: "Mangoidiots.com" }));
   }
 
   /** A full-width row that leads to another page. */
@@ -281,7 +298,7 @@ export class Menu {
     return {
       title: "Settings",
       roomy: true,
-      mark: h("a", { href: "https://mangoidiots.com/", target: "_blank", rel: "noopener" }, h("img", { src: logo, alt: "Mangoidiots.com" })),
+      mark: this.makerMark(),
       render: (body) => {
         const app = this.app;
         const s = app.data().settings;

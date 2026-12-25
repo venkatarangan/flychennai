@@ -223,6 +223,12 @@ textarea { width: 100%; resize: vertical; margin-top: 10px; }
 .about-row:hover { background: #ffe98a; }
 .about-row img { width: 46px; height: 46px; border-radius: 10px; }
 .groups + .about-row { margin-top: 0; }
+.resume { width: 100%; margin-bottom: 12px; }
+.group .stack { grid-template-columns: 1fr 1fr; margin: 4px 0 6px; }
+.group .stack .btn { padding-inline: 8px; background: var(--white); border-width: 1.5px; }
+.group .stack:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+.group .stack .btn { line-height: 1.25; }
+.group .trip-now { margin-top: 8px; padding: 8px 0 2px; }
 .dialog .version { margin: 10px 4px 0; text-align: center; }
 .mark:empty { display: none; }
 .mark a { display: block; border-radius: 8px; }

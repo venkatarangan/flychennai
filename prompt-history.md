@@ -136,6 +136,11 @@ This file records the user's inputs to the FlyChennai project so the project can
    - Version 2.5.0 published to the website.
 46. > then can you work on a new version v3.0 separate from the current for me to test with the isro maps, only if I like and after my approval it can be published. if I dont like it can be deleted. also while you are building the v3.0, the current version should not be disturbed and should be available for everyone without any breakage or code confusion.
    - Version 3.0 is built on the branch `v3-isro` with its own private preview. `main` stays the live version. Publish only after approval; otherwise delete the branch.
+47. > launch an agent to check: I am not seeing the grouped settings in either in 2.5 or in 3.0, what happened?
+   - Cause: the page behind the Settings button was grouped, not the first screen that the menu button opens.
+   - Outcome (2.5.1): that first screen, now called Menu, has the groups Go somewhere, My flights, Settings and help, and My data, with the logo in its top bar and About as its own row.
+48. > launch an agent: are you sure 3.0 uses isro data, where is the clear visible improvement from 2.5 with isro data, or is this not adding any value, what is your assessment?
+   - Checked by an independent agent on the test version 3.0.
 
 ## 4. Requirements at a glance
 
