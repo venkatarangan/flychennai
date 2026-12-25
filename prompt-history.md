@@ -115,6 +115,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 36. > Also how about a serendipitous flying over a landmark place option. Also long press on a landmark card shows option to read the Wikipedia entry for it and to copy the location as a url for sharing.
    - Outcome (2.3.0): "Surprise me" flies slowly round a place picked by chance until the player steers. Holding a place card, or a place's name over the city, opens a page to read about it on Wikipedia, copy a Google Maps link or a FlyChennai link, and fly round it.
 
+37. > Make the whole app and pages public and live.
+   - Go-ahead to publish the website. Waiting for GitHub Pages to be switched on in the repository settings; then the deploy workflow is run by hand. The repository itself stays private.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.
