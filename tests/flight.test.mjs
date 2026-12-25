@@ -133,3 +133,15 @@ test("dense city at speed stays outside every block", () => {
     assert.ok(t === 0 ? s.y >= 2.99 : s.y >= t + 2.99);
   });
 });
+
+test("climbs and descends faster high up, and gently near the ground", () => {
+  const flat = { groundHeight: () => 0, obstacleHeight: () => 0 };
+  const rate = (y, climb) => {
+    const d = new Drone(state({ y }));
+    for (let i = 0; i < 90; i++) d.update(1 / 60, input({ climb }), flat);
+    return Math.abs(d.state.climb);
+  };
+  assert.ok(rate(30, 1) < 16, "slow near the ground");
+  assert.ok(rate(400, 1) > 30, "fast high up");
+  assert.ok(rate(400, -1) > 30, "and on the way down");
+});

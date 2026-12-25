@@ -193,6 +193,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     input.invertClimb = s.invertClimb;
     ui.hud.setTime(s.time);
     ui.hud.setMuted(s.muted);
+    ui.hud.setKit(s.drone, s.sound);
   };
 
   // --- Saving ---
@@ -401,7 +402,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   input.on("camera", () => { if (playing()) app.cycleCamera(); });
   input.on("pause", () => {
     if (ui.dialogs.isOpen) ui.dialogs.pop();
-    else if (ui.hud.timeOpen) ui.hud.toggleTime(false);
+    else if (ui.hud.panelOpen) ui.hud.closePanels();
     else if (flying) ui.openMenu();
   });
   input.on("map", () => { if (playing()) ui.openMap(); });

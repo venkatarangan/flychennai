@@ -3,6 +3,8 @@ import { clamp, damp } from "../core/geo.ts";
 import type { CameraMode, ControlInput, FlightState, HeightQuery } from "../core/types.ts";
 
 const DEG = Math.PI / 180;
+/** How far the camera tips down when high up, radians, and the heights where that starts and ends. */
+const TILT = 0.24, TILT_FROM = 40, TILT_TO = 260;
 const signed = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class CameraRig {
@@ -15,6 +17,7 @@ export class CameraRig {
   private height = 0;
   private lift = 0;
   private back = 7;
+  private tilt = 0;
   private fresh = true;
   private lastMode: CameraMode = "chase";
   private reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -31,7 +34,7 @@ export class CameraRig {
     this.height = state.y;
     this.lift = 0;
     this.fresh = true;
-    const world: HeightQuery = { groundHeight: () => -1e4, obstacleHeight: () => -1e4 };
+    const world: HeightQuery = { groundHeight: () => 0, obstacleHeight: () => -1e4 };
     this.update(0, state, { lookX: 0, lookY: 0 }, world, 1);
     this.fresh = true;
   }
@@ -53,6 +56,12 @@ export class CameraRig {
       this.lookY *= k;
     }
 
+    // Higher up, look further down: otherwise the view fills with the far distance and hardly changes with height.
+    const high = clamp((state.y - Math.max(0, world.groundHeight(state.x, state.z)) - TILT_FROM) / (TILT_TO - TILT_FROM), 0, 1);
+    const tilt = TILT * high * (2 - high);
+    this.tilt = this.fresh ? tilt : this.tilt + (tilt - this.tilt) * damp(3, dt);
+    const lookY = this.lookY - this.tilt;
+
     if (this.fresh) {
       this.yaw = state.heading;
       this.height = state.y;
@@ -73,7 +82,7 @@ export class CameraRig {
       const cx = Math.sin(yaw), cz = -Math.cos(yaw);
       // Orbit the drone: looking up lowers the camera, looking down raises it.
       const dist = Math.hypot(this.back, this.back * (2.6 / 7));
-      const elev = clamp(Math.atan2(2.6, 7) - this.lookY, -0.15, 1.35);
+      const elev = clamp(Math.atan2(2.6, 7) - lookY, -0.15, 1.35);
       let back = Math.cos(elev) * dist;
       const rise = Math.sin(elev) * dist;
       // Pull in if a wall sits between the drone and the camera.
@@ -92,16 +101,16 @@ export class CameraRig {
       this.lift = this.fresh || need > this.lift ? need : this.lift + (need - this.lift) * damp(3, dt);
       y += this.lift;
       cam.position.set(x, y, z);
-      const ahead = 6 * Math.cos(this.lookY);
+      const ahead = 6 * Math.cos(lookY);
       this.target.set(
         state.x + cx * ahead,
-        this.height - 0.8 + Math.sin(this.lookY) * 9,
+        this.height - 0.8 + Math.sin(lookY) * 9,
         state.z + cz * ahead,
       );
       cam.lookAt(this.target);
     } else if (this.mode === "nose") {
       const yaw = state.heading + this.lookX;
-      const pitch = clamp(-12 * DEG + this.lookY, -1.45, 1.2);
+      const pitch = clamp(-12 * DEG + lookY, -1.45, 1.2);
       cam.position.set(state.x + fx * 0.6, state.y + 0.1, state.z + fz * 0.6);
       this.target.set(
         cam.position.x + Math.sin(yaw) * Math.cos(pitch),

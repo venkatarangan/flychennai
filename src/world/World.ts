@@ -18,11 +18,19 @@ interface Profile {
   fullR: number; halfR: number; treeR: number; propR: number;
   /** tiles closer than this get parapets */ parapetR: number;
 }
+// Shadows cover a square around the drone. Fade them out at its edge, or from high up the city shows a dark patch.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  "return mix( 1.0, shadow, shadowIntensity );",
+  "vec2 fcEdge = smoothstep( 0.0, 0.18, min( shadowCoord.xy, 1.0 - shadowCoord.xy ) );\n return mix( 1.0, shadow, shadowIntensity * fcEdge.x * fcEdge.y );",
+);
+
 const PROFILES: Record<Quality, Profile> = {
   low: { pixelRatio: 1, radius: 2200, shadows: false, shadowSize: 512, fog: 0.0004, tex: [[500, 512], [Infinity, 256]], fullR: 700, halfR: 1400, treeR: 700, propR: 0, parapetR: 0 },
   medium: { pixelRatio: 1.5, radius: 3500, shadows: true, shadowSize: 1024, fog: 0.00028, tex: [[600, 1024], [Infinity, 512]], fullR: 1300, halfR: 2300, treeR: 1200, propR: 450, parapetR: 350 },
   high: { pixelRatio: 2, radius: 5000, shadows: true, shadowSize: 2048, fog: 0.00021, tex: [[260, 2048], [1500, 1024], [Infinity, 512]], fullR: 1800, halfR: 3200, treeR: 1800, propR: 700, parapetR: 600 },
 };
+/** Height counts for less than distance, so trees and houses do not vanish below a climbing drone. */
+const HEIGHT_WEIGHT = 0.5;
 const NEAR_RADIUS = 1200;
 const MAX_INFLIGHT = 2;
 
@@ -352,7 +360,7 @@ export class World implements HeightQuery {
         this.tiles.set(key, t);
       }
       if (t.job || t.waiting || t.retryAt > this.clock) return;
-      const tex = this.texFor(Math.hypot(d, alt), t.tex);
+      const tex = this.texFor(Math.hypot(d, alt * HEIGHT_WEIGHT), t.tex);
       if (t.geo && tex === t.tex) return;
       const cx = (ix + 0.5) * TILE - x, cz = (iz + 0.5) * TILE - z;
       const l = Math.hypot(cx, cz) || 1;
@@ -557,7 +565,7 @@ export class World implements HeightQuery {
     const geo = t.geo;
     if (!geo || !t.group) return;
     const p = this.profile;
-    const dist = Math.hypot(d, Math.max(0, this.focus.y));
+    const dist = Math.hypot(d, Math.max(0, this.focus.y) * HEIGHT_WEIGHT);
     if (t.buildings) t.buildings.geometry.setDrawRange(0, geo.bLod[dist < p.fullR ? 0 : dist < p.halfR ? 1 : 2]);
 
     if (t.parapets) t.parapets.visible = dist < p.parapetR;
@@ -604,7 +612,7 @@ export class World implements HeightQuery {
     if (dir.y < 0.16) { dir.y = 0.16; dir.normalize(); }
     const ground = this.groundHeight(this.focus.x, this.focus.z);
     const alt = Math.max(0, this.focus.y - ground);
-    const half = 300 + Math.ceil(Math.min(alt, 400) / 100) * 60;
+    const half = 300 + Math.ceil(Math.min(alt, 600) / 75) * 60; // wide enough for what is in view from this height
     // centre a little ahead of the viewer
     _centre.set(this.focus.x + this.heading.x * half * 0.45, ground, this.focus.z + this.heading.y * half * 0.45);
     if (p.shadows) {

@@ -9,7 +9,8 @@ export const MAX_ALT = 600;
 export const CLEARANCE = 3;
 const EDGE_WARN = WORLD_RADIUS - 500;
 const THROTTLE_RATE = 14;
-const CLIMB_MAX = 14;
+/** Climb and descent speed near the ground, and high up, where the same speed would hardly show. */
+const CLIMB_LOW = 14, CLIMB_HIGH = 36;
 /** Fastest climb used to get over something ahead. */
 const AVOID_CLIMB = 24;
 const STEP = 1 / 90;
@@ -148,7 +149,7 @@ export class Drone {
     s.heading = wrap(s.heading + this.turnRate * h);
 
     // Vertical
-    let climb = clamp(input.climb, -1, 1) * CLIMB_MAX;
+    let climb = clamp(input.climb, -1, 1) * lerp(CLIMB_LOW, CLIMB_HIGH, clamp((s.y - this.ground - 60) / 300, 0, 1));
     this.rising = this.wantClimb > 0.3;
     if (this.rising) climb = Math.max(climb, this.wantClimb);
     s.climb += (climb - s.climb) * damp(this.rising ? 9 : 4, h);

@@ -1,14 +1,17 @@
 /** The in-flight display: kept small so the city stays the picture. */
-import { SPEED_PRESETS, TIME_PRESETS, type ControlInput, type TimeId } from "../core/types.ts";
+import { DRONES, SOUNDS, SPEED_PRESETS, TIME_PRESETS, type ControlInput, type DroneId, type SoundId, type TimeId } from "../core/types.ts";
 import { CRUISE_MAX } from "../flight/Drone.ts";
 import { lonToX, latToZ } from "../core/geo.ts";
 import type { App } from "./app.ts";
 import { h, icon, iconButton, ta, km } from "./dom.ts";
+import { DRONE_PICTURES } from "./icons.ts";
 import { drawDot, drawDrone, drawMap, drawPath, sizeCanvas, toScreen, type View } from "./mapdraw.ts";
 
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const kmh = (v: number) => Math.round(v * 3.6);
 const PRESETS: [string, number][] = [["Stop", 0], ["Slow", SPEED_PRESETS.slow], ["Cruise", SPEED_PRESETS.cruise], ["Fast", SPEED_PRESETS.fast]];
+
+type Kit = "drone" | "sound";
 
 export class Hud {
   readonly el: HTMLDivElement;
@@ -35,6 +38,8 @@ export class Hud {
   private timeButton: HTMLButtonElement;
   private soundButton: HTMLButtonElement;
   private timePanel: HTMLDivElement;
+  private kit: Record<Kit, { button: HTMLButtonElement; name: HTMLElement; panel: HTMLElement }>;
+  private miniSpan = 1800;
   private hintBox: HTMLDivElement;
   private hintRows = new Map<string, HTMLElement>();
   private clock = 0;
@@ -64,6 +69,22 @@ export class Hud {
       type: "button", "aria-pressed": "false", title: `${name}: ${kmh(v)} km/h`,
       onclick: act(() => { app.setSpeed(v); this.speedUsed(); this.showSet(); }),
     }, name));
+    const kit = <T extends string>(kind: Kit, label: string, items: { id: T; en: string; ta: string }[], pick: (id: T) => void, picture?: (id: T) => string) => {
+      const name = h("span", { class: "name" });
+      const button = h("button", { type: "button", "aria-expanded": "false", onclick: act(() => this.toggleKit(kind)) }, icon(kind), name);
+      const panel = h("div", { class: `kit-panel ${kind}`, role: "radiogroup", "aria-label": label, hidden: true }, ...items.map((c) => {
+        const art = picture ? h("span", { class: "picture" }) : null;
+        if (art && picture) art.innerHTML = picture(c.id);
+        return h("button", { type: "button", role: "radio", "data-id": c.id, "aria-checked": "false", onclick: act(() => { pick(c.id); this.closePanels(); }) }, art, h("span", {}, c.en), ta(c.ta));
+      }));
+      return { button, name, panel };
+    };
+    this.kit = {
+      drone: kit<DroneId>("drone", "Drone", DRONES, (drone) => app.updateSettings({ drone }), (id) => DRONE_PICTURES[id]),
+      // Choosing a sound is also asking to hear it.
+      sound: kit<SoundId>("sound", "Sound", SOUNDS, (sound) => app.updateSettings({ sound, muted: false })),
+    };
+    window.addEventListener("pointerdown", (e) => { if (!(e.target as Element).closest?.(".speed-panel")) this.toggleKit(null); });
     const arrow = icon("arrow");
     this.nearArrow.append(arrow);
     this.near.append(this.nearArrow, this.nearText, this.nearFar);
@@ -85,7 +106,9 @@ export class Hud {
           h("div", { class: "height" }, h("span", {}, "Height "), this.alt, h("span", {}, " m"))),
         h("div", { class: "set" }, h("label", { for: "set-speed" }, "Set speed"), this.set),
         this.slider,
-        h("div", { class: "presets" }, ...this.presets)),
+        h("div", { class: "presets" }, ...this.presets),
+        h("div", { class: "kit" }, this.kit.drone.button, this.kit.sound.button),
+        this.kit.drone.panel, this.kit.sound.panel),
       h("div", { class: "minimap" }, this.miniButton, this.north),
       this.hintBox,
       this.credit);
@@ -109,7 +132,29 @@ export class Hud {
     this.timeButton.setAttribute("aria-expanded", String(show));
     if (show) this.timePanel.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
   }
-  get timeOpen(): boolean { return !this.timePanel.hidden; }
+
+  /** Opens one of the drone and sound pickers, or closes it if it is open. The flight carries on. */
+  private toggleKit(kind: Kit | null): void {
+    for (const k of ["drone", "sound"] as const) {
+      const { button, panel } = this.kit[k];
+      panel.hidden = k !== kind || !panel.hidden;
+      button.setAttribute("aria-expanded", String(!panel.hidden));
+    }
+  }
+  setKit(drone: DroneId, sound: SoundId): void {
+    const show = (kind: Kit, label: string, id: string, en: string) => {
+      const { button, name, panel } = this.kit[kind];
+      name.textContent = en;
+      button.setAttribute("aria-label", `${label}: ${en}. Change`);
+      button.title = `Change the ${kind}`;
+      for (const b of panel.children) b.setAttribute("aria-checked", String((b as HTMLElement).dataset.id === id));
+    };
+    show("drone", "Drone", drone, DRONES.find((d) => d.id === drone)?.en ?? "");
+    show("sound", "Sound", sound, SOUNDS.find((d) => d.id === sound)?.en ?? "");
+  }
+
+  get panelOpen(): boolean { return !this.timePanel.hidden || !this.kit.drone.panel.hidden || !this.kit.sound.panel.hidden; }
+  closePanels(): void { this.toggleTime(false); this.toggleKit(null); }
 
   setTime(id: TimeId): void {
     this.timeButton.replaceChildren(icon(id));
@@ -232,7 +277,9 @@ export class Hud {
     const size = this.mini.clientWidth;
     if (!size) return;
     const g = sizeCanvas(this.mini, size, size);
-    const view: View = { cx: x, cz: z, scale: size / 1800, w: size, h: size };
+    // The higher the drone, the more of the city the small map shows.
+    this.miniSpan += (1800 + Math.min(600, Math.max(0, this.app.agl() - 40)) * 4 - this.miniSpan) * 0.25;
+    const view: View = { cx: x, cz: z, scale: size / this.miniSpan, w: size, h: size };
     const turn = this.northUp ? 0 : -heading;
     g.save();
     g.translate(size / 2, size / 2);

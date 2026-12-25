@@ -33,6 +33,9 @@ Styles crossfade in about 1.5 s. No harsh band above 4 kHz, no sudden jumps, pea
 About 250 (now 41). Target: from any built-up tile inside 14 km the nearest landmark is at most 1.5 km away, median under 0.9 km. Positions come from OSM or Overture geometry, never from memory. Every entry has English, Tamil, category, rank, label height, radius and one plain factual sentence. If a fact cannot be supported, describe what it is and where. No private homes, no small shops, no defence interiors.
 Collections group landmarks by category, with a count found and total, in a menu page and in the discovery message.
 
+## Height (2.0.1)
+Above 40 m the following and nose cameras tip down, by up to 0.24 rad at 260 m, so the streets below stay in view. Climb speed grows from 14 m/s near the ground to 36 m/s at 360 m. For trees, buildings and ground sharpness, height counts half as much as distance, so nothing vanishes below a climbing drone. Shadows cover a wider square with height and fade out at its edge. The minimap shows 1.8 km near the ground and up to 4.2 km from the top.
+
 ## Imagery
 The ISRO images themselves come in the version after 2. Version 2 ships without `sat.fine`; the support below is built and waits for them.
 

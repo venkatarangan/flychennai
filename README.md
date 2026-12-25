@@ -53,6 +53,8 @@ It runs as a static site. There is no server, no account and no tracking.
 Touch screens:
 
 - Speed panel: drag the slider, or tap Slow, Cruise or Fast.
+- Drone and Sound buttons on the same panel: change the drone or the sound while you fly. They are there on a computer too.
+- Place card: it goes after a few seconds. Press and hold it to keep reading.
 - Left stick: turn and change speed.
 - Boost and Stop: hold to go faster, or to hover.
 - Right stick: go up and down, and look around.

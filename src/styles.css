@@ -82,6 +82,20 @@ button { cursor: pointer; touch-action: manipulation; }
 .speed-panel .presets button { min-width: 0; min-height: 44px; padding: 0; border: 2px solid #5b6885; border-radius: 12px; background: none; color: var(--white); font-weight: 600; }
 .speed-panel .presets button:hover { border-color: var(--mango); }
 .speed-panel .presets button[aria-pressed="true"] { background: var(--mango); border-color: var(--mango); color: var(--ink); }
+.kit { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 5px; }
+.kit button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 6px; border: 2px solid #5b6885; border-radius: 12px; background: none; color: var(--white); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.kit button:hover, .kit button[aria-expanded="true"] { border-color: var(--mango); }
+.kit .icon { display: inline-flex; flex: none; }
+.kit .icon svg { width: 19px; height: 19px; }
+.kit .name { overflow: hidden; text-overflow: ellipsis; }
+.kit-panel { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 4; display: grid; gap: 4px; padding: 8px; border-radius: 18px; background: var(--ink); box-shadow: 0 4px 20px rgb(0 0 0 / .4); }
+.kit-panel.drone { grid-template-columns: 1fr 1fr; }
+.kit-panel button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 52px; padding: 5px 2px; border: 0; border-radius: 12px; background: none; color: var(--white); font-size: 14px; font-weight: 600; line-height: 1.3; }
+.kit-panel button:hover { background: rgb(255 255 255 / .12); }
+.kit-panel button [lang="ta"] { font-size: 12px; font-weight: 400; opacity: .85; }
+.kit-panel .picture { display: grid; place-items: center; width: 60px; height: 42px; margin-bottom: 3px; border-radius: 10px; background: #dfe8f3; }
+.kit-panel .picture svg { width: 54px; height: 36px; }
+.kit-panel button[aria-checked="true"] { background: var(--mango); color: var(--ink); }
 .nearest { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 1px 12px; border-radius: 12px; background: rgb(31 42 58 / .82); font-size: 13px; white-space: nowrap; }
 .nearest .arrow { display: inline-flex; flex: none; color: var(--mango); }
 .nearest .arrow .icon svg { width: 14px; height: 14px; }
@@ -113,7 +127,7 @@ button { cursor: pointer; touch-action: manipulation; }
 
 /* Touch: a low, wide speed panel above the thumb sticks and the hold buttons. */
 /* One slim row on touch screens, so the drone stays in view. The Stop button beside the sticks does the stopping. */
-.is-touch .speed-panel { left: 0; right: 0; margin-inline: auto; bottom: calc(var(--bottom) + 180px); width: min(440px, calc(100vw - var(--left) - var(--right))); display: grid; grid-template-columns: 66px minmax(0, 1fr) 168px; grid-template-areas: "now set presets" "now range presets"; align-items: center; column-gap: 9px; row-gap: 0; padding: 6px 8px 6px 12px; border-radius: 18px; }
+.is-touch .speed-panel { left: 0; right: 0; margin-inline: auto; bottom: calc(var(--bottom) + 180px); width: min(440px, calc(100vw - var(--left) - var(--right))); display: grid; grid-template-columns: 66px minmax(0, 1fr) 168px; grid-template-areas: "now set presets" "now range presets" "kit kit kit"; align-items: center; column-gap: 9px; row-gap: 0; padding: 6px 8px 6px 12px; border-radius: 18px; }
 .is-touch .speed-panel .now { grid-area: now; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
 .is-touch .speed-panel .speed b { font-size: 28px; }
 .is-touch .speed-panel .speed span { margin-left: 2px; font-size: 11px; }
@@ -124,9 +138,12 @@ button { cursor: pointer; touch-action: manipulation; }
 .is-touch .speed-panel input[type="range"] { grid-area: range; margin: -8px 0 -6px; }
 .is-touch .speed-panel .presets { grid-area: presets; grid-template-columns: repeat(3, 1fr); margin: 0; }
 .is-touch .speed-panel .presets button { font-size: 14px; }
+.is-touch .kit { grid-area: kit; }
+.is-touch .kit-panel.drone { grid-template-columns: repeat(4, 1fr); }
+.is-touch .kit-panel.sound { grid-template-columns: repeat(3, 1fr); }
 .is-touch .speed-panel .presets button:first-child { display: none; }
 .is-touch .minimap { top: calc(var(--top) + 56px); bottom: auto; width: 116px; height: 116px; }
-.is-touch .hint { bottom: calc(var(--bottom) + 262px); max-width: calc(100vw - 32px); }
+.is-touch .hint { bottom: calc(var(--bottom) + 312px); max-width: calc(100vw - 32px); }
 /* On a narrow upright phone the drone flies low on the screen, so the tips sit under the compass. */
 @media (max-width: 700px) and (min-height: 501px) {
   .is-touch .hint { top: calc(var(--top) + 184px); bottom: auto; }
@@ -138,6 +155,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .toast { display: flex; flex-direction: column; max-width: 100%; padding: 8px 18px 10px; border-radius: 18px; border-left: 8px solid var(--mango); background: var(--white); box-shadow: 0 6px 24px rgb(0 0 0 / .3); animation: rise .25s ease-out; }
 .toast strong { font: 700 18px/1.5 var(--title); }
 .toast span { font-size: 15px; white-space: pre-line; }
+.toast.found { pointer-events: auto; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.toast.held { border-left-color: var(--ink); }
 .modal .toasts { top: auto; bottom: var(--bottom); }
 .ta-line { display: block; line-height: 1.55; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
@@ -248,7 +267,7 @@ dd { margin: 0; }
   .minimap { width: 128px; height: 128px; }
   .time-panel { grid-template-columns: repeat(3, 92px); }
   .toasts { top: calc(var(--top) + 184px); }
-  .hint { max-width: calc(100vw - 32px); bottom: calc(var(--bottom) + 250px); }
+  .hint { max-width: calc(100vw - 32px); bottom: calc(var(--bottom) + 300px); }
   .map-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
   .map-side { border-left: 0; border-top: 1px solid var(--line); }
   .scrim { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }

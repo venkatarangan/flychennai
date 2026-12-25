@@ -92,6 +92,9 @@ This file records the user's inputs to the FlyChennai project so the project can
 24. > give me a local zip file with the handover
    - Outcome: a zip of the whole project, its Git history and the handover guide.
 
+25. > Do a fix. Once I fly over a place the details of the place card appears for too long, show it only for a few seconds, if I press and hold on it it can keep showing. And on the control card where you have joy stick give the option to change the drone designs and sound change. Also when I change the altitude the visual below is not changing correctly.
+   - Outcome (2.0.1): the card shows for 3.5 seconds and stays while held. Drone and Sound buttons on the speed panel. The camera tips down with height, climbing is faster high up, trees no longer vanish, shadows have no hard edge, and the minimap widens with height.
+
 ## 4. Requirements at a glance
 
 - Project name: FlyChennai, part of the mangoidiots.com games offerings.

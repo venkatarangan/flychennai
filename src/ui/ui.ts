@@ -70,25 +70,45 @@ export class UI {
 
   private nextDiscovery(): void {
     // A long run of places is summed up, keeping the newest, which carries the latest counts.
-    if (this.found.length > 3) {
+    if (this.found.length > 2) {
       const last = this.found[this.found.length - 1];
       this.found = [{ title: `${this.found.length} places found`, body: last.body.slice(Math.max(0, last.body.indexOf("\n") + 1)), taText: "" }];
     }
     const next = this.found.shift();
     this.foundShowing = !!next;
     if (!next) return;
-    const seconds = this.found.length ? 3 : 6.5;
-    this.toast(next.title, next.body, next.taText, seconds).classList.add("found");
-    setTimeout(() => this.nextDiscovery(), seconds * 1000);
+    const card = this.toast(next.title, next.body, next.taText, 0);
+    card.classList.add("found");
+    let timer = 0;
+    const closeIn = (ms: number) => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { card.remove(); this.nextDiscovery(); }, ms);
+    };
+    closeIn(this.found.length ? 2500 : 3500);
+    // Press and hold keeps the card up for reading; it goes shortly after letting go.
+    card.addEventListener("pointerdown", (e) => {
+      clearTimeout(timer);
+      card.classList.add("held");
+      try { card.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    });
+    const letGo = () => {
+      if (!card.classList.contains("held")) return;
+      card.classList.remove("held");
+      closeIn(1000);
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) card.addEventListener(type, letGo);
+    card.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
+  /** Shows a short message. With 0 seconds the caller takes it away. */
   toast(title: string, body = "", taText = "", seconds = 3.5): HTMLElement {
     const el = h("div", { class: "toast" }, h("strong", {}, title), taText ? ta(taText, "ta-line") : null, body ? h("span", {}, body) : null);
-    // One toast of a kind at a time, and never more than two.
-    for (const old of [...this.toasts.children]) if (old.firstChild?.textContent === title) old.remove();
-    while (this.toasts.children.length > 1) this.toasts.firstChild!.remove();
+    // One toast of a kind at a time, and never more than two. A card being held stays.
+    const free = () => [...this.toasts.children].filter((c) => !c.classList.contains("held"));
+    for (const old of free()) if (old.firstChild?.textContent === title) old.remove();
+    while (this.toasts.children.length > 1 && free().length) free()[0].remove();
     this.toasts.append(el);
-    setTimeout(() => el.remove(), seconds * 1000);
+    if (seconds) setTimeout(() => el.remove(), seconds * 1000);
     return el;
   }
 
