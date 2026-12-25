@@ -76,3 +76,6 @@ The first screen has the groups Go somewhere, My flights, Settings and help, and
 
 ## Brand
 Byline, always in these words: **A free drone flight simulator**. Logo and social picture come from `docs/brand/`. In code use `src/assets/logo.webp`. Brand navy `#031D4D`, yellow `#FFD400`, white.
+
+## Search and sharing (2.6.2)
+`index.html` holds the preview tags, the game details (JSON-LD) and the description shown without JavaScript. `public/robots.txt` and `public/sitemap.xml` name the live address; change `lastmod` with a notable release.

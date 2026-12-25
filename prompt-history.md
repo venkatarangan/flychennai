@@ -35,3 +35,4 @@ A browser drone simulator over Chennai, one of the mangoidiots.com games, hosted
 | 3.0 test | A separate version with ISRO images | An independent check found them clearly better on the map and hardly visible in flight. Dropped except for the map |
 | 2.6.0 | Only the satellite map; a clear public data statement; tidy documents; remove the ISRO source files | Statement in About and the README. Source scenes, with their release and tag, to be removed after publishing |
 | 2.6.1 | Choosing another sound should stop the earlier one | Waves, birds and wind had kept playing under every sound. They now belong to Sea breeze only |
+| 2.6.2 | Check link previews and search | Previews were right. Added a readable description, game details for search engines, a sitemap and robots.txt |

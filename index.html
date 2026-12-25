@@ -20,15 +20,47 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="FlyChennai, a free drone flight simulator: a drone over Marina Beach, with the Chennai skyline at sunset">
+  <meta property="og:locale" content="en_IN">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="FlyChennai: A free drone flight simulator">
   <meta name="twitter:description" content="A free drone flight simulator. Take off from Marina Beach and find the city's landmarks, in your browser.">
   <meta name="twitter:image" content="https://flychennai.mangoidiots.com/social-preview.jpg">
+  <meta name="twitter:image:alt" content="FlyChennai, a free drone flight simulator: a drone over Marina Beach, with the Chennai skyline at sunset">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": ["VideoGame", "WebApplication"],
+    "name": "FlyChennai",
+    "alternateName": "Fly Chennai",
+    "url": "https://flychennai.mangoidiots.com/",
+    "image": "https://flychennai.mangoidiots.com/social-preview.jpg",
+    "description": "A free drone flight simulator over a 3D map of Chennai, starting at Marina Beach, with 270 landmarks to find in Tamil and English.",
+    "applicationCategory": "GameApplication",
+    "genre": "Flight simulator",
+    "gamePlatform": "Web browser",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript and WebGL 2",
+    "playMode": "SinglePlayer",
+    "inLanguage": ["en", "ta"],
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+    "contentLocation": { "@type": "City", "name": "Chennai" },
+    "publisher": { "@type": "Organization", "name": "Mangoidiots", "url": "https://mangoidiots.com/" }
+  }
+  </script>
 </head>
 <body>
   <canvas id="view" aria-label="View of Chennai from the drone"></canvas>
   <div id="ui"></div>
-  <noscript><div class="notice">FlyChennai needs JavaScript to run.</div></noscript>
+  <noscript>
+    <div class="notice">
+      <h1>FlyChennai: A free drone flight simulator</h1>
+      <p>Fly a small drone over a 3D map of Chennai in your browser, starting at Marina Beach. சென்னை மேல் பறப்போம்.</p>
+      <p>Find 270 landmarks with Tamil and English names, search for a place or road and fly there, choose from four drones and six times of day, and switch between a street map and a satellite map. Trips are saved in your own browser.</p>
+      <p>Built from public data, including OpenStreetMap, Copernicus Sentinel-2 and ISRO's open satellite images. A Mangoidiots game.</p>
+      <p>FlyChennai needs JavaScript and WebGL 2 to run.</p>
+    </div>
+  </noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
