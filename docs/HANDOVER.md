@@ -7,8 +7,8 @@ Use this to continue the work on another PC, or in a new Claude session. It is w
 | Item | Status |
 |---|---|
 | Version 1 | Finished and approved. It is commit `917de01`. |
-| Version 2 | Built and tested by Claude. Waiting for the owner's own testing. |
-| Website | Not published. GitHub Pages is off. |
+| Version 2 | Published. |
+| Website | Published with GitHub Actions on 25 December 2026, version 2.4.0. The custom domain in GitHub is `flychennai.mangoidiots.com`. Later versions go live only when the workflow is run again. |
 | ISRO images | Uploaded to the GitHub release `isro-source`. Not used in the game yet. Planned for the next version. |
 
 Everything needed is in the GitHub repository. Nothing has to be copied from the old PC.
@@ -55,8 +55,8 @@ Saves and trips stay in each browser. To move them, use Export my data in the ga
 
 The website is open to anyone with the address, even while the repository is private.
 
-1. On GitHub: Settings, Pages, Source: GitHub Actions.
-2. Actions tab: choose Deploy GitHub Pages, then Run workflow.
+1. On GitHub: Settings, Pages, Source: GitHub Actions. This is done.
+2. For each new version, Actions tab: choose Deploy GitHub Pages, then Run workflow.
 3. Follow the domain steps in `README.md`. The Cloudflare record is a CNAME from `flychennai` to the account's github.io address, with the proxy off.
 4. Upload `public/social-preview.jpg` under Settings, General, Social preview, for links to the repository itself.
 
@@ -87,7 +87,6 @@ python tools/data/build_liss4.py --liss first.zip --liss second.zip
 - Real phones and graphics cards. All testing used a computer without a graphics card, at phone and desktop sizes.
 - Sound was measured, not listened to by Claude.
 - Game controllers and screen readers.
-- The published website and its domain.
 
 ## Known small flaws
 

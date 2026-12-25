@@ -124,6 +124,8 @@ This file records the user's inputs to the FlyChennai project so the project can
 40. > Can you add a feature where I can search for a place or landmark or road and fly to that from here in normal speed on cruise. This should be a search icon in the top right controls in the same row as hamburger menu. Also if I double click on a landmark name it can fly to that place and stop. Will it cause confusion.
    - Answer: little risk of confusion with a simple rule. Double tap a name to go there, double tap anywhere else to stop, and any double tap on the way stops.
    - Outcome (2.4.0): search button first in the top row; places, areas and roads; flight at cruise speed that stops there.
+41. > github actions published.
+   - Pages was switched on by the owner. The deploy workflow was then run and finished green: version 2.4.0 is published.
 
 ## 4. Requirements at a glance
 
