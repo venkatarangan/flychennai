@@ -2,8 +2,9 @@
 import type { AreaName, FlightState, Landmark, SaveFile, Settings, TimeId } from "../core/types.ts";
 import type { Display } from "../storage/save.ts";
 import type { Finder, Target } from "../landmarks/find.ts";
+import type { Photo } from "./photo.ts";
 
-export interface MapInfo { image: HTMLImageElement; x0: number; z0: number; size: number }
+export interface MapInfo { image: HTMLImageElement; x0: number; z0: number; size: number; photo: Photo | null }
 
 export interface App {
   readonly landmarks: Landmark[];
@@ -14,7 +15,7 @@ export interface App {
   flying(): boolean;
   trail(): number[];
   tripDistance(): number;
-  /** True when the satellite picture includes the sharper ISRO-IRS detail. */
+  /** True when the satellite map includes the sharper ISRO-IRS detail. */
   readonly isro: boolean;
   pointerOn(): boolean;
   setPointer(on: boolean): void;

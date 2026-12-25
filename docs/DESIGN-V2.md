@@ -60,10 +60,12 @@ Search (2.4.0): `src/landmarks/find.ts` lists the places, areas and roads, about
 `src/landmarks/wiki.json`: `article` holds the exact article titles that OpenStreetMap records for the place; `search` holds search words for others, and Wikipedia opens the article itself when they match a title. Places in neither use their name and "Chennai". A new place needs no entry.
 
 ## Imagery
-The ISRO images themselves come in the version after 2. Version 2 ships without `sat.fine`; the support below is built and waits for them.
+The satellite map (2.6.0): the map page has a Map / Satellite switch, which the small map follows (`satMap` in the display choices). `src/ui/photo.ts` draws it from `sat-wide`, `sat-core` and, when zoomed in, the sharp ISRO squares of `sat.map`, which only this map loads. Credit "ISRO-IRS" shows on the map page, in flight while the small map is a satellite map, and in About.
+The squares come from two LISS-IV scenes of 15 March 2025, matched to Sentinel-2 to about 3 m (289 of 289 windows agreed). `liss-used.png` in the work folder shows where the detail is used.
+In flight they are not used: an independent comparison found that they change the picture by about 1.4% there, against a third more fine contrast on the map. The support below remains in the code; name the same entry `sat.fine` to try it.
 
 `manifest.json` may hold `sat.fine = { dir, res, chunk, x0, z0, n }`: square WebP chunks `dir/<cx>_<cz>.webp`, `chunk` metres wide with an 8 px border on every side, north-west corner of chunk 0_0 at `x0,z0`. Ground tiles inside use it and fall back to `sat.core` when a chunk is missing. Only chunks near the drone are decoded, at most 6 kept.
-`tools/data/build_liss4.py` makes the chunks: LISS-IV green, red and NIR, aligned to Sentinel-2 by phase correlation, then used only for fine detail over Sentinel-2 colour (ratio sharpening). Credit "ISRO-IRS" shows when `sat.fine` exists.
+`tools/data/build_liss4.py` makes the chunks: LISS-IV green, red and NIR, aligned to Sentinel-2 by phase correlation, then used only for fine detail over Sentinel-2 colour (ratio sharpening). The entry it writes is `sat.map`, of the same shape as `sat.fine`.
 Roof colours: each building takes a tint sampled from the satellite image at its centre, blended with the version 1 palette, so districts match the picture.
 
 ## Brand

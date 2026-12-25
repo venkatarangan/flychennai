@@ -1,3 +1,4 @@
+import { Photo, type PhotoInfo } from "./ui/photo.ts";
 import "@fontsource/mukta-malar/latin-400.css";
 import "@fontsource/mukta-malar/latin-600.css";
 import "@fontsource/mukta-malar/latin-700.css";
@@ -94,13 +95,13 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
   let isro = false;
   /** Easting of the shore by northing, read off the map picture; null until it has loaded. */
   let coast: ((z: number) => number) | null = null;
-  void json<{ map: { file: string; x0: number; z0: number; size: number }; sat?: { fine?: unknown } }>("manifest.json").then((m) => {
-    isro = !!m.sat?.fine;
-    ui.hud.setIsro(isro);
+  void json<{ map: { file: string; x0: number; z0: number; size: number }; sat?: PhotoInfo }>("manifest.json").then((m) => {
+    isro = !!m.sat?.map;
+    ui.hud.setIsro(isro && display.satMap);
     const image = new Image();
     image.addEventListener("load", () => { coast = coastProfile(image, m.map); });
     image.src = dataBase + m.map.file;
-    map = { image, x0: m.map.x0, z0: m.map.z0, size: m.map.size };
+    map = { image, x0: m.map.x0, z0: m.map.z0, size: m.map.size, photo: m.sat?.core ? new Photo(dataBase, m.sat) : null };
   }).catch(() => { /* the minimap stays plain */ });
 
   const scene = new THREE.Scene();
@@ -314,7 +315,7 @@ async function run(renderer: THREE.WebGLRenderer): Promise<void> {
     pointerOn: () => pointer,
     setPointer: (on) => { pointer = on; store.setPointer(on); },
     display: () => ({ ...display, hide: display.hide ?? (coarse || ui.isTouch ? 5 : 0) }),
-    setDisplay: (patch) => { display = { ...display, ...patch }; store.setDisplay(display); roads.setChoice(display.roads); },
+    setDisplay: (patch) => { display = { ...display, ...patch }; store.setDisplay(display); roads.setChoice(display.roads); ui.hud.setIsro(isro && display.satMap); },
     setSpeed: (v) => {
       circle = null;
       // On the way somewhere the speed buttons only change how fast; Stop ends it.

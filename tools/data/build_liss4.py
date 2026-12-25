@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ISRO Resourcesat LISS-IV -> sat5/*.webp: 5 m detail over Sentinel-2 colour, and manifest.json `sat.fine`.
+"""ISRO Resourcesat LISS-IV -> sat5/*.webp: 5 m detail over Sentinel-2 colour, and manifest.json `sat.map`.
 
   build_liss4.py --liss scene.zip [--liss second.zip] --work <work> --out public/data
 
@@ -261,6 +261,8 @@ def main():
         np.maximum(top, w, out=top)
         report.append(dict(shift=[round(float(s), 1) for s in shift], spread=round(spread, 1)))
         del ratio, w
+    # a small picture of where the detail is used (white) and not (black), to check by eye
+    Image.fromarray((top[::8, ::8] * 255).astype(np.uint8)).save(os.path.join(a.work, "liss-used.png"))
     ratio = np.where(den > 1e-4, num / np.maximum(den, 1e-4), 1)
     ratio = 1 + (ratio - 1) * top          # exactly 1 over sea and outside the scenes
     # keep the mean brightness of Sentinel-2
@@ -279,7 +281,7 @@ def main():
     side = CHUNK // RES
     padded = np.pad(pic, ((BORDER, BORDER), (BORDER, BORDER), (0, 0)), mode="edge")
     keys = [(cx, cz) for cz in range(NC) for cx in range(NC)
-            if (top[cz * side:(cz + 1) * side, cx * side:(cx + 1) * side] > 0.5).mean() > 0.02]
+            if (top[cz * side:(cz + 1) * side, cx * side:(cx + 1) * side] > 0.5).any()]
     if not keys:
         sys.exit("no usable land in the scenes")
 
@@ -310,10 +312,10 @@ def main():
     man_path = os.path.join(a.out, "manifest.json")
     with open(man_path, encoding="utf-8") as f:
         man = json.load(f)
-    man.setdefault("sat", {})["fine"] = dict(dir="sat5", res=RES, chunk=CHUNK, x0=-HALF, z0=-HALF, n=NC,
+    man.setdefault("sat", {})["map"] = dict(dir="sat5", res=RES, chunk=CHUNK, x0=-HALF, z0=-HALF, n=NC,
                                              have=[f"{cx}_{cz}" for cx, cz in keys])
     atomic_write(man_path, json.dumps(man, separators=(",", ":")).encode())
-    print(f"wrote {len(keys)} chunks of {side + 2 * BORDER} px, {total / 1e6:.2f} MB at quality {q}; manifest sat.fine set")
+    print(f"wrote {len(keys)} chunks of {side + 2 * BORDER} px, {total / 1e6:.2f} MB at quality {q}; manifest sat.map set")
     print("alignment", json.dumps(report))
 
 

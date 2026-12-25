@@ -9,7 +9,7 @@ Use this to continue the work on another PC, or in a new Claude session. It is w
 | Version 1 | Finished and approved. It is commit `917de01`. |
 | Version 2 | Published. |
 | Website | Published with GitHub Actions on 25 December 2026, version 2.5.1. The custom domain in GitHub is `flychennai.mangoidiots.com`. Later versions go live only when the workflow is run again, and the owner decides when. |
-| ISRO images | Uploaded to the GitHub release `isro-source`. Not used in the game yet. Planned for the next version. |
+| ISRO images | Uploaded to the GitHub release `isro-source`. Used in the satellite map since version 2.6.0, as `public/data/sat5`. |
 
 Everything needed is in the GitHub repository. Nothing has to be copied from the old PC.
 
@@ -68,7 +68,9 @@ Follow `tools/data/README.md`. The source data is not in the repository. The scr
 
 After changing places in `tools/data/mk_landmarks.py`, run these in this order: `mk_landmarks.py`, `build_vectors.py`, `build_heights.py`, `build_tiles.py`, `verify.py`. If the heights step is missed, the tiles step stops with a count mismatch.
 
-## Next version: add the ISRO images
+## Rebuild the ISRO squares
+
+Needed only for newer images. The finished squares are in `public/data/sat5`.
 
 1. Download both zips from the GitHub release `isro-source` into a folder outside the project.
 2. Prepare the map cache: run `build_all.py`, as described in `tools/data/README.md`. Discard its changes to `public/data` if only the images are wanted.
@@ -78,9 +80,9 @@ After changing places in `tools/data/mk_landmarks.py`, run these in this order: 
 python tools/data/build_liss4.py --liss first.zip --liss second.zip
 ```
 
-4. Read the offset, spread and cloud share it prints. It was tested only on made-up images, so check the result in the game with care.
-5. Check that the credit "ISRO-IRS" shows in About and credits.
-6. Delete the release `isro-source`. Do this before the repository is ever made public, because the original files must not be shared from here.
+4. Read the offset, spread and cloud share it prints, and look at the satellite map.
+
+Delete the release `isro-source` before the repository is ever made public, because the original files must not be shared from here.
 
 ## Not tested yet
 

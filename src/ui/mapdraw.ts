@@ -6,9 +6,10 @@ export interface View { cx: number; cz: number; scale: number; w: number; h: num
 
 export const toScreen = (v: View, x: number, z: number): [number, number] => [(x - v.cx) * v.scale + v.w / 2, (z - v.cz) * v.scale + v.h / 2];
 
-export function drawMap(g: CanvasRenderingContext2D, map: MapInfo | null, v: View): void {
+export function drawMap(g: CanvasRenderingContext2D, map: MapInfo | null, v: View, photo = false): void {
   g.fillStyle = "#9cc9d6";
   g.fillRect(-v.w, -v.h, v.w * 3, v.h * 3);
+  if (photo && map?.photo) { map.photo.draw(g, v); return; }
   if (!map?.image.complete || !map.image.naturalWidth) return;
   const [x, y] = toScreen(v, map.x0, map.z0);
   g.drawImage(map.image, x, y, map.size * v.scale, map.size * v.scale);

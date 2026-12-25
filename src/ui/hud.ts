@@ -317,7 +317,7 @@ export class Hud {
     g.translate(size / 2, size / 2);
     g.rotate(turn);
     g.translate(-size / 2, -size / 2);
-    drawMap(g, this.app.map, view);
+    drawMap(g, this.app.map, view, this.app.display().satMap);
     drawPath(g, view, this.app.trail(), 2.5);
     const found = this.app.data().discovered;
     for (const p of this.points) {

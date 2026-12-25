@@ -46,6 +46,7 @@ export interface Display {
   /** Names painted along the roads. */ roads: RoadNamesChoice;
   /** The small map keeps north up. */ north: boolean;
   /** Camera distance, as Input has it. */ zoom: number;
+  /** The maps show the satellite picture. */ satMap: boolean;
 }
 
 export const DEFAULTS: Settings = DEFAULT_SETTINGS;
@@ -310,7 +311,7 @@ export class SaveStore {
     try { v = JSON.parse(this.read(DISPLAY_KEY) ?? "null"); } catch { /* use the defaults */ }
     const o = isObj(v) ? v : {};
     const pick = <T>(x: unknown, list: readonly number[], other: T) => (list.includes(x as number) ? (x as number) : other);
-    return { hide: pick(o.hide, HIDE_SECONDS, null), steer: bool(o.steer, true), card: pick(o.card, CARD_SECONDS, 2.5), roads: oneOf(o.roads, ROAD_CHOICES, "all"), north: bool(o.north, false), zoom: num(o.zoom, 0.6, 3, 1) };
+    return { hide: pick(o.hide, HIDE_SECONDS, null), steer: bool(o.steer, true), card: pick(o.card, CARD_SECONDS, 2.5), roads: oneOf(o.roads, ROAD_CHOICES, "all"), north: bool(o.north, false), zoom: num(o.zoom, 0.6, 3, 1), satMap: bool(o.satMap, false) };
   }
   setDisplay(d: Display): void { if (this.storage) this.put(DISPLAY_KEY, JSON.stringify(d)); }
 

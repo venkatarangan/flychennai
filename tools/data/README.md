@@ -28,7 +28,7 @@ Behind a proxy, set `HTTPS_PROXY` and `CURL_CA_BUNDLE`.
 | `build_map.py` | `map.webp` |
 | `build_areas.py` | `areas.json` |
 | `build_roadnames.py` | `roads.json`: tidied road names, and straight stretches where each fits |
-| `build_liss4.py` | optional: `sat5/*.webp` and `sat.fine` in `manifest.json` from ISRO LISS-IV scenes (below) |
+| `build_liss4.py` | optional: `sat5/*.webp` and `sat.map` in `manifest.json` from ISRO LISS-IV scenes (below) |
 | `verify.py` | decodes every tile and checks it |
 
 `debug_render.py --at lon,lat --span metres --name x` draws the built tiles to `<work>/v_x.png`.
@@ -50,7 +50,7 @@ correlation over many windows, corrects it (and refuses more than 60 m without `
 sea, cloud and cloud shadow, and multiplies the Sentinel-2 colour by the scene's fine detail. There is no blue band,
 so LISS-IV never supplies colour. The output is up to 64 chunks of 4 km, at most 8 MB in all. Read the printed
 offset, spread and cloud share before committing. `build_tiles.py` rewrites `manifest.json`, so run this again after
-it. To go back, delete `public/data/sat5` and the `sat.fine` entry. When `sat.fine` exists the game must show the
+it. To go back, delete `public/data/sat5` and the `sat.map` entry. When `sat.map` exists the game must show the
 credit "ISRO-IRS".
 
 The game fetches only the chunks under tiles near the drone, keeps at most six decoded, falls back to `sat-core.webp`

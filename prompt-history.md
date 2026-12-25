@@ -141,6 +141,11 @@ This file records the user's inputs to the FlyChennai project so the project can
    - Outcome (2.5.1): that first screen, now called Menu, has the groups Go somewhere, My flights, Settings and help, and My data, with the logo in its top bar and About as its own row.
 48. > launch an agent: are you sure 3.0 uses isro data, where is the clear visible improvement from 2.5 with isro data, or is this not adding any value, what is your assessment?
    - Checked by an independent agent on the test version 3.0.
+   - Finding: the data is real, clearly better on the satellite map, hardly visible in flight.
+49. > Publish 2.5.1
+   - Published.
+50. > Add satellite map only
+   - Outcome (2.6.0): the Map / Satellite switch with the ISRO detail came into the current version. The rest of version 3.0 (new ground colours) was left out.
 
 ## 4. Requirements at a glance
 

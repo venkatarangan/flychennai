@@ -19,6 +19,7 @@ It runs as a static site. There is no server, no account and no tracking.
 - 270 landmarks with Tamil and English names, in 13 collections such as temples, stations and lakes. Fly close to discover them.
 - Four drones: Auto (a flying auto-rickshaw), Mango, Kingfisher and Camera drone.
 - Road and street names written along the roads. Small streets show when you fly low, main roads until about 250 m. They are in English, or in Tamil if you choose Tamil place names. You can turn them off in Settings.
+- The map has a satellite view, with detail from ISRO (Resourcesat LISS-IV) over Copernicus Sentinel-2 colour.
 - Search (the magnifying glass) finds a place, an area or a road, and the drone flies there from where you are at cruise speed. Local spellings and names such as Mount Road or ECR work too.
 - "Surprise me" flies you slowly round a place picked by chance, new ones first. Steer at any time to take over.
 - Tap a place card, or hold a place's name over the city, to read about it on Wikipedia, copy a map link or a game link, or fly round it.
@@ -158,16 +159,17 @@ The map data in `public/data` is built by the scripts in `tools/data`. See `tool
 | Google Open Buildings 2.5D Temporal | Building heights | CC BY 4.0 |
 | Microsoft building footprints | Building footprints | ODbL |
 | Copernicus Sentinel-2 | Satellite imagery | Modified Copernicus Sentinel data 2026 |
+| ISRO Resourcesat-2A LISS-IV | Fine detail of the satellite map (`public/data/sat5`) | ISRO-IRS, under ISRO's own terms |
 | Copernicus DEM | Terrain heights | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA |
 | Baloo Thambi 2 (font) | Titles, Tamil and Latin | SIL Open Font License 1.1 |
 | Mukta Malar (font) | Text, Tamil and Latin | SIL Open Font License 1.1 |
 | three.js | 3D rendering | MIT |
 
-The files in `public/data` are a derived database built from OpenStreetMap and other sources. That database is shared under the ODbL 1.0 licence. If you use or share it, keep the credits above, and share any changes you make to the database under the same licence.
+The files in `public/data` are a derived database built from OpenStreetMap and other sources. That database is shared under the ODbL 1.0 licence. If you use or share it, keep the credits above, and share any changes you make to the database under the same licence. The ISRO detail in `public/data/sat5` is not part of it and stays under ISRO's terms.
 
 ## Limits
 
 - Building heights are estimates. They can be wrong.
-- Satellite pixels are 10 m. Close to the ground the imagery looks blurry.
+- Satellite pixels are 10 m, or 5 m on the satellite map. Close to the ground the imagery looks blurry.
 - Landmark models are simplified.
 - This is a game. Do not use it for real navigation or for planning real drone flights.

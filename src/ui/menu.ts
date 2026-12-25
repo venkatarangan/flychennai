@@ -464,7 +464,7 @@ export class Menu {
     return {
       title: "About and credits",
       render: (body) => {
-        const isro = this.app.isro ? " Finer ground detail comes from ISRO-IRS imagery." : "";
+        const isro = this.app.isro ? " The satellite map takes its finer detail from ISRO-IRS imagery." : "";
         body.append(
           h("img", { src: brand, alt: "FlyChennai", class: "about-brand" }),
           h("p", { class: "byline" }, "A free drone flight simulator"),
