@@ -113,7 +113,16 @@ The domain is set under Settings, Pages, with a Cloudflare CNAME from `flychenna
 | Copernicus DEM | Terrain | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA |
 | Baloo Thambi 2, Mukta Malar | Fonts | SIL Open Font License 1.1 |
 | three.js | 3D rendering | MIT |
+| earcut | Roof shapes | ISC |
 
-The database in `public/data` is shared under ODbL 1.0, except the ISRO detail in `public/data/sat5`, which stays under ISRO's terms.
+## Licence
+
+The code is under the [MIT License](LICENSE). It does not cover:
+
+- The database in `public/data`: ODbL 1.0, except the ISRO detail in `public/data/sat5`, which stays under ISRO's terms
+- The fonts: SIL Open Font License 1.1
+- The FlyChennai and Mangoidiots names, logos and preview images: all rights reserved
+
+`public/licences.txt` carries the notices of the libraries and fonts that ship with the game.
 
 This is a game. Do not use it for navigation or for planning real drone flights.

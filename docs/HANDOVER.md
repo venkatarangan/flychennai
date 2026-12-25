@@ -1,6 +1,6 @@
 # FlyChennai handover
 
-Version 2.6.2, 25 December 2026.
+Version 2.6.3, 25 December 2026.
 
 ## State
 
@@ -9,6 +9,7 @@ Version 2.6.2, 25 December 2026.
 | Website | Live at https://flychennai.mangoidiots.com. A new version goes live only when the workflow is run, and the owner decides when |
 | Repository | Public. `main` is the only branch |
 | ISRO images | In the satellite map as `public/data/sat5`. The original scenes are not needed; `docs/ISRO-IMAGES.md` says how to get them again |
+| Licence | MIT for the code only. After adding or updating a library, add its notice to `public/licences.txt` |
 | Next version | Nothing planned |
 
 ## Another PC

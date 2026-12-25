@@ -482,6 +482,7 @@ export class Menu {
           h("p", {}, "Names, heights and buildings may be out of date or wrong. This is a game, not a map for real navigation or real drone flying."),
           h("h3", {}, "Credits"),
           h("p", {}, "Map data \u00a9 OpenStreetMap contributors (ODbL), via Overture Maps Foundation; buildings also from Google Open Buildings (CC BY 4.0) and Microsoft (ODbL); heights from Google Open Buildings 2.5D Temporal (CC BY 4.0); imagery contains modified Copernicus Sentinel data 2026; terrain Copernicus DEM (\u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA)." + isro),
+          h("p", {}, "Built with three.js and earcut. The code is open source under the MIT License: ", out("https://github.com/venkatarangan/flychennai", "source code"), ", ", out("./licences.txt", "licences"), "."),
           h("p", {}, "One of the Mangoidiots games."),
           h("a", { href: "https://mangoidiots.com/", target: "_blank", rel: "noopener" }, h("img", { src: logo, alt: "Mangoidiots.com", class: "about-logo" })),
           h("p", { class: "quiet" }, `Version ${VERSION}`),

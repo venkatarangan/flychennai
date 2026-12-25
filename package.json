@@ -1,7 +1,8 @@
 {
   "name": "flychennai",
-  "version": "2.6.2",
+  "version": "2.6.3",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "FlyChennai: A free drone flight simulator. Fly over Chennai in the browser. Part of the Mangoidiots games.",
   "scripts": {
